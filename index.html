@@ -171,6 +171,12 @@ input:focus,select:focus{border-color:var(--accent)}
 </nav>
 
 <div id="view-dashboard" class="view active">
+  <div class="card" id="safe-card">
+    <div class="card-title">Safe to spend</div>
+    <div class="balance-amount" id="safe">—</div>
+    <div class="balance-label" id="safe-sub"></div>
+  </div>
+  <div class="card" id="insights" style="display:none"></div>
   <div class="card">
     <div class="card-title" id="bal-title">Your balance (only you can see this)</div>
     <div class="balance-amount" id="bal">—</div>
@@ -203,6 +209,13 @@ input:focus,select:focus{border-color:var(--accent)}
   </label>
   <div id="ocr-status"></div>
   <hr class="divider">
+  <div class="form-group" style="margin-bottom:8px"><input id="q" type="search" placeholder="Search, e.g. Uber" oninput="renderTx()"></div>
+  <div class="ocr-line" style="display:flex;gap:6px;margin-bottom:10px">
+    <select id="f-card" onchange="renderTx()" style="flex:1;min-width:0"></select>
+    <select id="f-cat" onchange="renderTx()" style="flex:1;min-width:0"></select>
+    <select id="f-tax" onchange="renderTx()" style="flex:1;min-width:0"><option value="">Any</option><option value="tax">Tax only</option><option value="note">Has a note</option></select>
+  </div>
+  <div class="balance-label" id="f-sum" style="margin-bottom:8px"></div>
   <div class="months" id="months"></div>
   <div class="list" id="tx-list"></div>
 </div>
@@ -211,6 +224,7 @@ input:focus,select:focus{border-color:var(--accent)}
   <div class="section-header"><h2>Bills</h2><button class="btn btn-primary btn-sm" onclick="openBill()">+ Add bill</button></div>
   <div class="card" id="bill-tally"></div>
   <div class="card" id="bill-up"></div>
+  <div class="card" id="subs" style="display:none"></div>
   <div class="months" id="bill-months"></div>
   <div class="list" id="bill-list"></div>
   <p class="hint" style="text-align:center">Bills are shared. Tap a due bill to mark it paid. Repeating bills move to their next due date, and earlier dates show as paid.</p>
@@ -228,6 +242,16 @@ input:focus,select:focus{border-color:var(--accent)}
     <div class="form-group"><input id="g-amt" type="number" inputmode="decimal" step="1" placeholder="Target $, e.g. 3000"></div>
     <button class="btn btn-primary" onclick="addGoal()">Add goal</button>
   </div>
+  <div class="card"><div class="card-title">Your habits</div><div id="habits"></div></div>
+  <div class="card"><div class="card-title">What if I spent less?</div>
+    <div class="form-group"><select id="wi-cat" onchange="renderWhatIf()"></select></div>
+    <input type="range" id="wi-amt" min="0" max="500" step="10" value="50" oninput="renderWhatIf()" style="width:100%;padding:0;background:none;border:none;accent-color:var(--accent);height:32px" aria-label="Amount to cut each month">
+    <div id="wi-out" style="margin-top:8px"></div></div>
+  <div class="card"><div class="card-title">Shared wishlist</div>
+    <div class="balance-label" style="margin-bottom:8px">You both see and edit this list.</div>
+    <div class="list" id="wish-list"></div>
+    <div class="ocr-line" style="display:flex;gap:6px;margin-top:10px"><input id="w-name" placeholder="Thing, e.g. New couch" maxlength="60" style="flex:2;min-width:0"><input id="w-cost" type="number" inputmode="decimal" placeholder="$ cost" style="flex:1;min-width:0"></div>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="addWish()">Add to wishlist</button></div>
   <div class="card">
     <div class="card-title">This month</div>
     <div style="font-size:14px">Kept <span id="sv-amt" style="font-weight:600">—</span></div>
@@ -267,6 +291,7 @@ input:focus,select:focus{border-color:var(--accent)}
   </div>
   <div class="card">
     <button class="btn btn-secondary" onclick="exportData()" style="margin-bottom:10px">Download my data</button>
+    <button class="btn btn-secondary" onclick="exportTax()" style="margin-bottom:10px">Download tax items (this financial year)</button>
     <button class="btn btn-danger" onclick="signOut()">Sign out</button>
   </div>
   <p class="hint" style="text-align:center;margin:18px 0">Version 28 Nov: bank balance, goals, month sharing</p>
@@ -283,6 +308,12 @@ input:focus,select:focus{border-color:var(--accent)}
   <div class="form-group"><label for="tx-card">Card or account</label>
     <select id="tx-card" onchange="$('tx-card-new').style.display=this.value==='__new'?'block':'none';if(this.value==='__new')$('tx-card-new').focus()"></select>
     <input id="tx-card-new" placeholder="Card name, e.g. Amex" style="display:none;margin-top:8px" maxlength="30"></div>
+  <div class="form-group"><label for="tx-note">Note</label><textarea id="tx-note" rows="2" maxlength="500" placeholder="Optional, e.g. warranty 2 years"></textarea></div>
+  <div class="form-group"><label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0"><input type="checkbox" id="tx-tax" style="width:22px;height:22px;flex:none"> Work or tax-deductible expense</label></div>
+  <div class="form-group"><label>Receipt photo</label>
+    <input type="file" id="tx-photo" accept="image/*" style="display:none" onchange="pickPhoto(this)">
+    <div style="display:flex;gap:8px"><button type="button" class="btn btn-secondary btn-sm" onclick="$('tx-photo').click()">Add photo</button><button type="button" class="btn btn-secondary btn-sm" id="tx-photo-rm" style="display:none" onclick="setPhoto(null,true)">Remove photo</button></div>
+    <img id="tx-photo-img" alt="Receipt" style="display:none;max-width:100%;margin-top:8px;border-radius:8px"></div>
   <div class="form-group"><label for="tx-date">Date</label><input id="tx-date" type="date"></div>
   <div class="form-group"><label>Who can see it</label><div class="seg" id="tx-vis"><button data-v="private" class="on">Just me</button><button data-v="shared">Shared</button></div></div>
   <button class="btn btn-primary" id="tx-save">Save</button>
@@ -418,19 +449,44 @@ async function start(user) {
   sb.channel('penny')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, queueLoad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bills' }, queueLoad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wishlist' }, queueLoad)
     .subscribe();
 }
 let loadTimer;
 function queueLoad() { clearTimeout(loadTimer); loadTimer = setTimeout(loadAll, 300); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) loadAll(); });
 
+// ---- Sync this phone's own settings to Supabase (private to you) ----
+const SYNC_KEYS = ['ps_pay', 'ps_goal', 'ps_goals', 'ps_anchor', 'ps_cards', 'ps_rules', 'ps_lastcard'];
+let syncReady = false, syncTimer = null, syncOff = false;
+(() => {
+  const set = Storage.prototype.setItem, rem = Storage.prototype.removeItem;
+  Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (SYNC_KEYS.includes(k)) syncSoon(); };
+  Storage.prototype.removeItem = function (k) { rem.call(this, k); if (SYNC_KEYS.includes(k)) syncSoon(); };
+})();
+function syncSoon() { if (!syncReady || syncOff) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncUp, 800); }
+async function syncUp() {
+  const data = {}; SYNC_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v != null) data[k] = v; });
+  const { error } = await sb.from('user_settings').upsert({ user_id: me.id, data, updated_at: new Date().toISOString() });
+  if (error && /user_settings|relation|schema cache/i.test(error.message)) syncOff = true;
+}
+async function syncDown() {
+  const { data, error } = await sb.from('user_settings').select('data').eq('user_id', me.id).maybeSingle();
+  if (error) { syncOff = true; syncReady = true; return; }
+  if (data && data.data) { syncReady = false; SYNC_KEYS.forEach(k => { if (k in data.data) localStorage.setItem(k, data.data[k]); }); syncReady = true; }
+  else { syncReady = true; syncUp(); }
+}
+let synced = false;
 async function loadAll() {
+  if (!synced) { synced = true; try { await syncDown(); } catch (e) { syncOff = true; } }
   const [p, t, b] = await Promise.all([
     sb.from('profiles').select('id,name'),
     sb.from('transactions').select('*').order('date', { ascending: false }).order('created_at', { ascending: false }).limit(3000),
     sb.from('bills').select('*').order('due_date')
   ]);
   if (t.error || b.error) { toast('Couldn’t load. Check your connection.'); return; }
+  try { const w = await sb.from('wishlist').select('*').order('created_at'); wish = w.error ? null : (w.data || []); } catch (e) { wish = null; }
+  try { const ph = await sb.from('tx_photos').select('tx_id'); photoIds = new Set(ph.error ? [] : (ph.data || []).map(r => r.tx_id)); } catch (e) { photoIds = new Set(); }
   names = {}; (p.data || []).forEach(r => names[r.id] = r.name);
   txs = t.data.map(r => ({ ...r, amount: Number(r.amount) }));
   bills = b.data.map(r => ({ ...r, amount: Number(r.amount) }));
@@ -440,7 +496,128 @@ async function loadAll() {
 }
 
 // ── render ──
-function renderAll() { renderDash(); renderMonths(); renderTx(); renderBills(); renderSave(); renderStand(); renderGoals(); }
+function renderSafe() {
+  const st = standNums(), d = new Date(), daysLeft = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
+  const left = st.mFree - st.goal, perDay = left / daysLeft;
+  $('safe').textContent = (perDay < 0 ? '−' : '') + money(Math.abs(perDay)) + ' a day';
+  $('safe').style.color = perDay < 0 ? 'var(--red)' : '';
+  $('safe-sub').textContent = st.base <= 0 ? 'Set your expected pay on the Save tab to see this.'
+    : perDay < 0 ? `You’re ${money(-left)} over for this month after bills${st.goal ? ' and savings' : ''}.`
+    : `${money(left)} left after bills${st.goal ? ' and your ' + money(st.goal) + ' savings' : ''}, over the ${daysLeft} day${daysLeft === 1 ? '' : 's'} to the end of the month.`;
+}
+let wish = null, photoIds = new Set();
+const monthKey = (d, back) => { const x = new Date(d.getFullYear(), d.getMonth() - back, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+function catSpend(month) { const o = {}; txs.filter(mine).filter(counts).filter(t => t.type === 'expense' && t.date.startsWith(month)).forEach(t => o[t.category] = (o[t.category] || 0) + t.amount); return o; }
+// repeat payments: same place, similar amount, in 2+ different months
+function findSubs() {
+  const now = new Date(), since = monthKey(now, 5), g = {};
+  txs.filter(mine).filter(counts).filter(t => t.type === 'expense' && t.date.slice(0, 7) >= since).forEach(t => { const k = ruleKey(t.description); if (k) (g[k] = g[k] || []).push(t); });
+  const out = [];
+  Object.entries(g).forEach(([k, list]) => {
+    list.sort((a, b) => a.date.localeCompare(b.date));
+    const months = new Set(list.map(t => t.date.slice(0, 7)));
+    if (months.size < 2 || list.length > months.size * 2) return;
+    const amts = list.map(t => t.amount).sort((a, b) => a - b), med = amts[Math.floor(amts.length / 2)];
+    if (!list.every(t => Math.abs(t.amount - med) <= Math.max(1, med * .25))) return;
+    const last = list[list.length - 1], prev = list[list.length - 2];
+    const kl = k.toLowerCase(), isBill = bills.some(b => { const n = b.name.toLowerCase(); return kl.includes(n.split(' ')[0]) || n.includes(kl.split(' ')[0]); });
+    out.push({ name: last.description, amount: last.amount, date: last.date, months: months.size, isBill, rise: prev && last.amount > prev.amount * 1.02 ? prev.amount : null });
+  });
+  return out.sort((a, b) => b.amount - a.amount);
+}
+function renderSubs() {
+  const subs = findSubs().filter(x => !x.isBill), box = $('subs');
+  if (!subs.length) { box.style.display = 'none'; return; }
+  const yr = subs.reduce((x, s) => x + s.amount, 0) * 12;
+  box.style.display = ''; box.innerHTML = `<div class="card-title">Repeat payments found</div><div class="balance-label" style="margin-bottom:8px">These look like subscriptions, about ${money(yr)} a year. Make them bills to track them, or cancel what you don’t use.</div><div class="list" id="subs-list"></div>`;
+  subs.slice(0, 8).forEach(x => {
+    const el = document.createElement('div'); el.className = 'item';
+    el.innerHTML = `<div class="info"><div class="name">${esc(x.name)}</div><div class="meta">${x.months} months · last ${fmtDate(x.date)}</div></div><div class="amt" style="color:var(--red)">${money(x.amount)}</div>`;
+    const b = document.createElement('button'); b.className = 'btn btn-secondary btn-sm'; b.textContent = 'Make bill';
+    b.onclick = () => { openBill(); const d = new Date(x.date + 'T00:00:00'); d.setMonth(d.getMonth() + 1); $('b-name').value = x.name.slice(0, 40); $('b-amt').value = x.amount; $('b-due').value = todayStr(d); $('b-payer').value = 'me'; $('b-recur').value = 'monthly'; };
+    el.appendChild(b); $('subs-list').appendChild(el);
+  });
+}
+function renderInsights() {
+  const now = new Date(), cur = catSpend(monthKey(now, 0)), past = [1, 2, 3].map(i => catSpend(monthKey(now, i))).filter(o => Object.keys(o).length), notes = [];
+  if (past.length) Object.entries(cur).forEach(([c, v]) => {
+    if (c === 'Transfer') return;
+    const avg = past.reduce((x, o) => x + (o[c] || 0), 0) / past.length;
+    if (avg > 0 && v > avg * 1.5 && v - avg > 40) notes.push(`${EMOJI[c] || '📌'} <b>${esc(c)}</b> is ${Math.round((v / avg - 1) * 100)}% higher than a typical month (${money(v)} vs about ${money(avg)}).`);
+  });
+  findSubs().filter(x => x.rise).forEach(x => notes.push(`📈 <b>${esc(x.name)}</b> went up from ${money(x.rise)} to ${money(x.amount)}.`));
+  const box = $('insights'); box.style.display = notes.length ? '' : 'none';
+  box.innerHTML = `<div class="card-title">Worth a look</div>` + notes.slice(0, 5).map(n => `<div style="font-size:14px;margin:8px 0">${n}</div>`).join('');
+}
+function renderHabits() {
+  const now = new Date(), my = txs.filter(mine).filter(counts), cur = monthKey(now, 0);
+  const round = list => list.filter(t => t.type === 'expense').reduce((x, t) => { const f = Math.ceil(t.amount) - t.amount; return x + (f > 0.004 ? f : 0); }, 0);
+  const rThis = round(my.filter(t => t.date.startsWith(cur)));
+  const pastR = [1, 2, 3].map(i => my.filter(t => t.date.startsWith(monthKey(now, i)))).filter(l => l.length).map(round);
+  const rYear = (pastR.length ? pastR.reduce((a, b) => a + b, 0) / pastR.length : rThis) * 12;
+  let streak = 0;
+  for (let i = 1; i <= 36; i++) {
+    const m = my.filter(t => t.date.startsWith(monthKey(now, i))); if (!m.length) break;
+    const inn = m.filter(t => t.type === 'income').reduce((x, t) => x + t.amount, 0), out = m.filter(t => t.type === 'expense').reduce((x, t) => x + t.amount, 0);
+    if (inn > out) streak++; else break;
+  }
+  $('habits').innerHTML = `<div class="meter-label" style="margin:6px 0"><span>🔥 Saving streak</span><span style="font-weight:600">${streak} month${streak === 1 ? '' : 's'}</span></div>
+    <div class="balance-label" style="margin-bottom:10px">${streak ? 'Months in a row where you kept more than you spent.' : 'Finish a month keeping more than you spend to start a streak.'}</div>
+    <div class="meter-label" style="margin:6px 0"><span>🪙 Round-ups this month</span><span style="font-weight:600;color:var(--green)">${money(rThis)}</span></div>
+    <div class="balance-label">If every purchase rounded up to the next dollar into savings, that’s about ${money(rYear)} a year without noticing.</div>`;
+}
+function renderWhatIf() {
+  const sel = $('wi-cat'), keep = sel.value;
+  sel.innerHTML = CATS.expense.filter(c => c !== 'Transfer').map(c => `<option>${esc(c)}</option>`).join(''); sel.value = keep || 'Dining';
+  if (!sel.value) sel.selectedIndex = 0;
+  const now = new Date(), c = sel.value, cut = +$('wi-amt').value;
+  const past = [1, 2, 3].map(i => catSpend(monthKey(now, i))).filter(o => Object.keys(o).length), avg = past.length ? past.reduce((x, o) => x + (o[c] || 0), 0) / past.length : (catSpend(monthKey(now, 0))[c] || 0);
+  const st = standNums(), goals = getGoals(); let pool = Math.max(0, st.mFree - st.goal), left = 0;
+  goals.forEach(g => { const h = Math.min(g.target, pool); pool -= h; left += g.target - h; });
+  let txt = `You spend about <b>${money(avg)}</b> a month on ${esc(c)}. Cutting <b>${money(cut)}</b> a month saves <b>${money(cut * 12)}</b> a year.`;
+  if (left > 0 && cut > 0) {
+    const a = st.kept > 0 ? Math.ceil(left / st.kept) : null, b = Math.ceil(left / (Math.max(0, st.kept) + cut));
+    txt += a ? ` Your goals would be reached in about <b>${b} month${b === 1 ? '' : 's'}</b> instead of ${a}.` : ` Your goals would be reached in about <b>${b} month${b === 1 ? '' : 's'}</b>.`;
+  }
+  $('wi-out').innerHTML = `<div style="font-size:14px">${txt}</div>`;
+}
+function renderWish() {
+  const box = $('wish-list'); box.innerHTML = '';
+  if (wish === null) { box.innerHTML = '<div class="balance-label">Run the latest Supabase update to turn on the shared wishlist.</div>'; return; }
+  if (!wish.length) { box.innerHTML = '<div class="balance-label">Nothing on the list yet.</div>'; return; }
+  const open = wish.filter(w => !w.done).reduce((x, w) => x + Number(w.cost || 0), 0);
+  wish.forEach(w => {
+    const el = document.createElement('div'); el.className = 'item'; if (w.done) el.style.opacity = .5;
+    el.style.flexWrap = 'wrap'; const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:8px;width:100%;align-items:center';
+    el.innerHTML = `<div class="info"><div class="name">${w.done ? '✓ ' : ''}${esc(w.name)}</div><div class="meta">added by ${esc(w.created_by === me.id ? 'you' : partnerName())}</div></div><div class="amt">${w.cost ? money(Number(w.cost)) : ''}</div>`;
+    const g = document.createElement('button'); g.className = 'btn btn-secondary btn-sm'; g.textContent = w.done ? 'Undo' : 'Got it';
+    g.onclick = async () => { await sb.from('wishlist').update({ done: !w.done }).eq('id', w.id); loadAll(); };
+    bar.appendChild(g);
+    if (!w.done && w.cost) { const sg = document.createElement('button'); sg.className = 'btn btn-secondary btn-sm'; sg.textContent = 'Save for it'; sg.onclick = () => { const gl = getGoals(); gl.push({ name: w.name.slice(0, 40), target: Number(w.cost) }); putGoals(gl); renderGoals(); toast('Added to your savings goals'); }; bar.appendChild(sg); }
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove');
+    x.onclick = async () => { const gone = { ...w }; await sb.from('wishlist').delete().eq('id', w.id); loadAll(); toastUndo('Removed', async () => { await sb.from('wishlist').insert(gone); loadAll(); }); };
+    x.style.marginLeft = 'auto'; bar.appendChild(x); el.appendChild(bar); box.appendChild(el);
+  });
+  box.insertAdjacentHTML('beforeend', `<div class="balance-label" style="margin-top:6px">Still to buy: ${money(open)}</div>`);
+}
+async function addWish() {
+  const name = $('w-name').value.trim().slice(0, 60), cost = parseFloat($('w-cost').value) || null;
+  if (!name) { toast('Add what you’d like.'); return; }
+  const { error } = await sb.from('wishlist').insert({ name, cost });
+  if (error) { toast('Couldn’t add: ' + error.message); return; }
+  $('w-name').value = ''; $('w-cost').value = ''; loadAll();
+}
+function exportTax() {
+  const d = new Date(), y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1, from = y + '-07-01', to = (y + 1) + '-06-30';
+  const list = txs.filter(mine).filter(t => t.tax && t.date >= from && t.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) { toast('No tax items this financial year. Tick “Work or tax-deductible” on a transaction.'); return; }
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = ['Date,Description,Category,Card,Amount,Note,Receipt photo'].concat(list.map(t => [t.date, q(t.description), q(t.category), q(t.card), t.amount.toFixed(2), q(t.note), photoIds.has(t.id) ? 'yes' : ''].join(','))).join('\n')
+    + `\n,,,,${list.reduce((x, t) => x + t.amount, 0).toFixed(2)},Total,`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `penny-sense-tax-${y}-${String(y + 1).slice(2)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function renderAll() { renderSafe(); renderInsights(); renderSubs(); renderHabits(); renderWhatIf(); renderWish(); renderFilters(); renderDash(); renderMonths(); renderTx(); renderBills(); renderSave(); renderStand(); renderGoals(); }
 
 function txRow(t) {
   const el = document.createElement('div');
@@ -449,7 +626,7 @@ function txRow(t) {
   const who = mine(t) ? '' : ' · ' + esc(names[t.user_id] || 'Partner');
   const badge = t.shared ? ' <span class="pill pill-shared">shared</span>' : '';
   el.innerHTML = `<div class="icon" style="background:${xfer ? 'var(--grey-soft)' : inc ? 'var(--green-soft)' : 'var(--red-soft)'}">${EMOJI[t.category] || '📌'}</div>
-    <div class="info"><div class="name">${esc(t.description)}${badge}</div><div class="meta">${t.card ? esc(t.card) + ' · ' : ''}${esc(t.category)} · ${fmtDate(t.date)}${who}</div></div>
+    <div class="info"><div class="name">${esc(t.description)}${badge}</div><div class="meta">${t.card ? esc(t.card) + ' · ' : ''}${esc(t.category)} · ${fmtDate(t.date)}${who}${t.tax ? ' · 🧾 tax' : ''}${photoIds.has(t.id) ? ' · 📎' : ''}</div>${t.note && mine(t) ? `<div class="meta" style="font-style:italic">${esc(t.note)}</div>` : ''}</div>
     <div class="amt" style="color:${xfer ? 'var(--muted)' : inc ? 'var(--green)' : 'var(--red)'}">${xfer ? '⇄ ' : inc ? '+' : '−'}${money(t.amount)}</div>`;
   if (!mine(t)) return el;
   if (selMode) {
@@ -584,7 +761,8 @@ function renderDash() {
   const mineSh = sh.filter(mine).reduce((s, t) => s + t.amount, 0);
   const theirs = sh.filter(t => !mine(t)).reduce((s, t) => s + t.amount, 0);
   $('sh-total').textContent = money(mineSh + theirs);
-  $('sh-split').textContent = `You ${money(mineSh)} · ${partnerName()} ${money(theirs)}`;
+  const owe = (mineSh - theirs) / 2;
+  $('sh-split').textContent = `You ${money(mineSh)} · ${partnerName()} ${money(theirs)}` + (Math.abs(owe) < 0.5 ? ' · all even' : owe > 0 ? ` · ${partnerName()} owes you ${money(owe)}` : ` · you owe ${partnerName()} ${money(-owe)}`);
   fill('recent', txs.slice(0, 5), txRow, 'Nothing logged yet. Tap + Add to log your pay or a purchase.');
   const up = bills.filter(b => !b.paid).slice(0, 3);
   fill('upcoming', up, billRow, 'No bills coming up.');
@@ -603,7 +781,30 @@ function renderMonths() {
     box.appendChild(b);
   }
 }
-function renderTx() { fill('tx-list', txs.filter(t => t.date.startsWith(selMonth)), txRow, 'Nothing logged this month.'); }
+function renderFilters() {
+  const fc = $('f-card'), fk = $('f-cat'), c0 = fc.value, k0 = fk.value;
+  const cards = [...new Set([...cardList(), ...txs.filter(mine).map(t => t.card).filter(Boolean)])];
+  fc.innerHTML = '<option value="">All cards</option>' + cards.map(c => `<option>${esc(c)}</option>`).join('');
+  const cats = [...new Set([...CATS.expense, ...CATS.income])];
+  fk.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('');
+  fc.value = c0; fk.value = k0;
+}
+function renderTx() {
+  const q = $('q').value.trim().toLowerCase(), fc = $('f-card').value, fk = $('f-cat').value, ft = $('f-tax').value;
+  const any = q || fc || fk || ft;
+  $('months').style.display = any ? 'none' : '';
+  let list = any ? txs : txs.filter(t => t.date.startsWith(selMonth));
+  if (q) list = list.filter(t => (t.description + ' ' + (t.note || '') + ' ' + (t.card || '') + ' ' + t.category).toLowerCase().includes(q));
+  if (fc) list = list.filter(t => t.card === fc);
+  if (fk) list = list.filter(t => t.category === fk);
+  if (ft === 'tax') list = list.filter(t => t.tax);
+  if (ft === 'note') list = list.filter(t => t.note);
+  if (any) {
+    const out = list.filter(t => t.type === 'expense' && counts(t)).reduce((x, t) => x + t.amount, 0), inn = list.filter(t => t.type === 'income' && counts(t)).reduce((x, t) => x + t.amount, 0);
+    $('f-sum').textContent = `${list.length} found across all months · out ${money(out)}${inn ? ' · in ' + money(inn) : ''}`;
+  } else $('f-sum').textContent = '';
+  fill('tx-list', list.slice(0, 400), txRow, any ? 'Nothing matches that search.' : 'Nothing logged this month.');
+}
 
 function dueInfo(b) {
   const today = new Date(todayStr() + 'T00:00:00');
@@ -779,9 +980,29 @@ function openTx(t = null) {
   const cl = cardList(); if (t?.card && !cl.includes(t.card)) cl.push(t.card);
   $('tx-card').innerHTML = '<option value="">No card / not sure</option>' + cl.map(c => `<option${c === t?.card ? ' selected' : ''}>${esc(c)}</option>`).join('') + '<option value="__new">+ Add a card…</option>';
   $('tx-card-new').style.display = 'none'; $('tx-card-new').value = '';
+  $('tx-note').value = t?.note || ''; $('tx-tax').checked = !!t?.tax;
+  setPhoto(null, false); $('tx-photo').value = '';
+  if (t && photoIds.has(t.id)) sb.from('tx_photos').select('data').eq('tx_id', t.id).maybeSingle().then(r => { if (editing === t && r.data) setPhoto(r.data.data, false); });
   $('tx-del').style.display = t ? 'block' : 'none';
   openM('tx-modal');
   if (!t) setTimeout(() => $('tx-desc').focus(), 50);
+}
+let txPhoto = null, photoChanged = false;
+function setPhoto(d, changed) {
+  txPhoto = d; if (changed) photoChanged = true; else photoChanged = false;
+  $('tx-photo-img').style.display = d ? 'block' : 'none'; if (d) $('tx-photo-img').src = d;
+  $('tx-photo-rm').style.display = d ? 'inline-flex' : 'none';
+}
+function pickPhoto(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    setPhoto(c.toDataURL('image/jpeg', .6), true);
+  };
+  img.src = url;
 }
 $('tx-save').onclick = async () => {
   const row = {
@@ -795,14 +1016,19 @@ $('tx-save').onclick = async () => {
     if (card) { const l = cardList(); if (!l.includes(card)) { l.push(card); try { localStorage.setItem('ps_cards', JSON.stringify(l)); } catch (e) {} } }
   }
   row.card = card || null;
-  const save = r => editing ? sb.from('transactions').update(r).eq('id', editing.id) : sb.from('transactions').insert(r);
-  let { error } = await save(row);
-  if (error && /card/i.test(error.message)) {
-    ({ error } = await save((({ card: _c, ...r }) => r)(row)));
-    if (!error) toast('Saved, but the card name needs the one-line Supabase update to stick.');
+  row.note = $('tx-note').value.trim().slice(0, 500) || null; row.tax = $('tx-tax').checked;
+  const save = r => editing ? sb.from('transactions').update(r).eq('id', editing.id).select('id') : sb.from('transactions').insert(r).select('id');
+  let { data, error } = await save(row), dropped = false;
+  for (const col of ['note', 'tax', 'card']) {
+    if (error && new RegExp(col, 'i').test(error.message)) { delete row[col]; dropped = true; ({ data, error } = await save(row)); }
   }
   if (error) { toast('Couldn’t save: ' + error.message); return; }
-  closeM('tx-modal'); toast(editing ? 'Saved' : 'Added'); loadAll();
+  const id = editing ? editing.id : data && data[0] && data[0].id;
+  if (photoChanged && id) {
+    const r = txPhoto ? await sb.from('tx_photos').upsert({ tx_id: id, data: txPhoto }) : await sb.from('tx_photos').delete().eq('tx_id', id);
+    if (r.error) dropped = true;
+  }
+  closeM('tx-modal'); toast(dropped ? 'Saved, but run the latest Supabase update so notes, tax and photos stick.' : editing ? 'Saved' : 'Added'); loadAll();
 };
 $('tx-del').onclick = async () => {
   if (!editing || !confirm('Delete this transaction?')) return;
