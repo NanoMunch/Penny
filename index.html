@@ -26,7 +26,8 @@
 :root[data-theme=green] header h1{font-size:21px}
 :root[data-theme=green] .card{position:relative;overflow:hidden;padding-left:28px;border:2px solid #0d1a12;box-shadow:4px 4px 0 #0d1a12}
 :root[data-theme=green] .card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:9px;background:linear-gradient(90deg,#d7262b 0 33%,#f0701f 33% 66%,#f7cf3d 66% 100%)}
-:root[data-theme=green] .card-title,:root[data-theme=green] .balance-label,:root[data-theme=green] .stat .lbl,:root[data-theme=green] label{font-family:'Anonymous Pro',monospace;font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+:root[data-theme=green] .card-title,:root[data-theme=green] .stat .lbl,:root[data-theme=green] label{font-family:'Anonymous Pro',monospace;font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+:root[data-theme=green] .balance-label{font-family:'Anonymous Pro',monospace;font-size:13.5px;line-height:1.45}
 :root[data-theme=green] .balance-amount{font-weight:700;font-size:44px;letter-spacing:0;color:#f4e6c4;text-shadow:2px 2px 0 #0d1a12}
 :root[data-theme=green] .stat .val,:root[data-theme=green] .amt{font-weight:700}
 :root[data-theme=green] .stat{border:2px solid #0d1a12;border-radius:10px}
@@ -139,12 +140,15 @@ input:focus,select:focus{border-color:var(--accent)}
 .seg button.on{background:var(--accent);color:var(--on-accent)}
 .hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:8px}
 #toast{align-items:center;position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border);padding:10px 16px;border-radius:20px;font-size:13px;z-index:300;display:none;max-width:90%}
-#auth{max-width:380px;margin:0 auto;padding:40px 20px}
-#auth img{display:block;width:140px;height:140px;border-radius:30px;margin:0 auto 24px}
-#auth p.sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:24px}
-#auth-msg{font-size:13px;text-align:center;margin-top:14px;min-height:18px;color:var(--amber)}
+#auth,#reset{max-width:380px;margin:0 auto;padding:40px 20px}
+#auth img,#reset img{display:block;width:140px;height:140px;border-radius:30px;margin:0 auto 24px}
+#auth p.sub,#reset p.sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:24px}
+#auth-msg,#reset-msg{font-size:13px;text-align:center;margin-top:14px;min-height:18px;color:var(--amber)}
 #app{display:none}
 .toast-undo{margin-left:16px;background:none;border:none;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;padding:6px 4px}
+input.range{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:var(--border);padding:0;border:none;margin:14px 0}
+input.range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid var(--surface)}
 @media (prefers-reduced-motion:reduce){.meter-fill{transition:none}}
 </style>
 </head>
@@ -157,7 +161,16 @@ input:focus,select:focus{border-color:var(--accent)}
   <div class="form-group"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="current-password"></div>
   <button class="btn btn-primary" id="a-go">Sign in</button>
   <button class="btn btn-secondary" id="a-switch" style="margin-top:10px">Create an account instead</button>
+  <button class="btn btn-secondary btn-sm" id="a-forgot" style="margin-top:10px;width:auto">Forgot password?</button>
   <div id="auth-msg"></div>
+</div>
+
+<div id="reset" style="display:none">
+  <img src="icon-512.png" alt="Penny Sense">
+  <p class="sub">Choose a new password.</p>
+  <div class="form-group"><label for="r-pass">New password</label><input id="r-pass" type="password" autocomplete="new-password" minlength="6"></div>
+  <button class="btn btn-primary" id="r-go">Save new password</button>
+  <div id="reset-msg"></div>
 </div>
 
 <div id="app">
@@ -170,33 +183,34 @@ input:focus,select:focus{border-color:var(--accent)}
   <button data-v="settings">Settings</button>
 </nav>
 
+<div id="offline" class="tip" style="display:none;margin-bottom:12px"></div>
 <div id="view-dashboard" class="view active">
-  <div class="card" id="safe-card">
-    <div class="card-title">Safe to spend</div>
-    <div class="balance-amount" id="safe">—</div>
+  <div class="card" id="review" style="display:none"></div>
+  <div class="card" id="payday" style="display:none"></div>
+  <div class="card" id="month-card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="card-title" id="mc-title" style="margin:0">This month</div><button class="btn btn-secondary btn-sm" onclick="openShare()">Share</button></div>
+    <div class="balance-amount" id="safe" style="margin-top:6px">—</div>
     <div class="balance-label" id="safe-sub"></div>
+    <div id="mc-rows" style="margin-top:12px"></div>
   </div>
+  <div class="card" id="cards-rec"></div>
   <div class="card" id="insights" style="display:none"></div>
   <div class="card">
-    <div class="card-title" id="bal-title">Your balance (only you can see this)</div>
-    <div class="balance-amount" id="bal">—</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div class="card-title" id="bal-title" style="margin:0">In the bank</div><div class="balance-amount" id="bal" style="font-size:24px">—</div></div>
     <div class="balance-label" id="bal-sub"></div>
     <button class="btn btn-secondary btn-sm" style="margin-top:10px" id="bal-btn" onclick="openBal()">Set my bank balance</button>
-    <div class="row">
-      <div class="stat"><div class="val" style="color:var(--green)" id="m-in">—</div><div class="lbl">in this month</div></div>
-      <div class="stat"><div class="val" style="color:var(--red)" id="m-out">—</div><div class="lbl">out this month</div></div>
-    </div>
-    <button class="btn btn-primary" style="margin-top:14px" onclick="openShare()">Share my month</button>
   </div>
   <div class="card">
     <div class="card-title">Shared spending this month</div>
     <div class="balance-amount" style="font-size:26px" id="sh-total">—</div>
     <div class="balance-label" id="sh-split"></div>
+    <div id="sh-owe" style="margin-top:10px"></div>
   </div>
   <div class="section-header"><h2>Recent</h2><button class="btn btn-secondary btn-sm" onclick="openTx()">+ Add</button></div>
+  <div class="tags" id="quick" style="margin-bottom:10px"></div>
   <div class="list" id="recent"></div>
   <hr class="divider">
-  <div class="section-header"><h2>Coming up</h2><button class="btn btn-secondary btn-sm" onclick="go('bills')">See all</button></div>
+  <div class="section-header"><h2>Bills next 7 days</h2><button class="btn btn-secondary btn-sm" onclick="go('bills')">See all</button></div>
   <div class="list" id="upcoming"></div>
 </div>
 
@@ -207,6 +221,7 @@ input:focus,select:focus{border-color:var(--accent)}
     <div class="big">📷</div>
     <div class="t"><strong>Upload a bank screenshot</strong><br>Reads the transactions, then discards the image</div>
   </label>
+  <label class="btn btn-secondary" style="margin-top:8px;display:flex;justify-content:center;align-items:center;cursor:pointer">📄 Import a bank file (CSV)<input type="file" id="csv" accept=".csv,text/csv,text/plain" style="display:none"></label>
   <div id="ocr-status"></div>
   <hr class="divider">
   <div class="form-group" style="margin-bottom:8px"><input id="q" type="search" placeholder="Search, e.g. Uber" oninput="renderTx()"></div>
@@ -217,23 +232,33 @@ input:focus,select:focus{border-color:var(--accent)}
   </div>
   <div class="balance-label" id="f-sum" style="margin-bottom:8px"></div>
   <div class="months" id="months"></div>
+  <div class="card" id="where" style="display:none"></div>
   <div class="list" id="tx-list"></div>
 </div>
 
 <div id="view-bills" class="view">
-  <div class="section-header"><h2>Bills</h2><button class="btn btn-primary btn-sm" onclick="openBill()">+ Add bill</button></div>
+  <div class="section-header"><h2>Bills</h2><div style="display:flex;gap:8px"><button class="btn btn-secondary btn-sm" onclick="exportIcs()">📅 Reminders</button><button class="btn btn-primary btn-sm" onclick="openBill()">+ Add bill</button></div></div>
   <div class="card" id="bill-tally"></div>
+  <div class="card" id="matches" style="display:none"></div>
+  <div class="card" id="bigbills" style="display:none"></div>
   <div class="card" id="bill-up"></div>
   <div class="card" id="subs" style="display:none"></div>
   <div class="months" id="bill-months"></div>
   <div class="list" id="bill-list"></div>
-  <p class="hint" style="text-align:center">Bills are shared. Tap a due bill to mark it paid. Repeating bills move to their next due date, and earlier dates show as paid.</p>
+  <p class="hint" style="text-align:center">Tap a bill to mark it paid, edit or delete it. Repeating bills move to their next due date, and earlier dates show as paid. 📅 Reminders adds your bills to your phone’s calendar with an alert the evening before.</p>
 </div>
 
 <div id="view-save" class="view">
   <div class="card">
-    <div class="card-title">Where you stand</div>
-    <div id="stand"></div>
+    <div class="card-title">Your month setup</div>
+    <div class="form-group"><label for="pay">Pay each payday, after tax ($)</label><input type="number" inputmode="decimal" id="pay" placeholder="e.g. 2100"></div>
+    <div style="display:flex;gap:8px">
+      <div class="form-group" style="flex:1;min-width:0"><label for="pay-freq">Paid</label><select id="pay-freq"><option value="monthly">Monthly</option><option value="fortnightly">Fortnightly</option><option value="weekly">Weekly</option></select></div>
+      <div class="form-group" style="flex:1;min-width:0"><label for="pay-next">A recent payday</label><input type="date" id="pay-next"></div>
+    </div>
+    <div class="form-group"><label for="goal">Put aside to save each month ($)</label><input type="number" inputmode="decimal" id="goal" placeholder="e.g. 500"></div>
+    <button class="btn btn-primary" onclick="saveSetup()">Save</button>
+    <div class="balance-label" id="setup-sub" style="margin-top:8px"></div>
   </div>
   <div class="card">
     <div class="card-title">Savings goals</div>
@@ -242,34 +267,28 @@ input:focus,select:focus{border-color:var(--accent)}
     <div class="form-group"><input id="g-amt" type="number" inputmode="decimal" step="1" placeholder="Target $, e.g. 3000"></div>
     <button class="btn btn-primary" onclick="addGoal()">Add goal</button>
   </div>
+  <div class="card"><div class="card-title">Spending limits</div>
+    <div id="limits"></div>
+    <div style="display:flex;gap:6px;margin-top:10px"><select id="l-cat" style="flex:2;min-width:0"></select><input id="l-amt" type="number" inputmode="decimal" placeholder="$ a month" style="flex:1;min-width:0"></div>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="addLimit()">Set limit</button></div>
   <div class="card"><div class="card-title">Your habits</div><div id="habits"></div></div>
   <div class="card"><div class="card-title">What if I spent less?</div>
     <div class="form-group"><select id="wi-cat" onchange="renderWhatIf()"></select></div>
-    <input type="range" id="wi-amt" min="0" max="500" step="10" value="50" oninput="renderWhatIf()" style="width:100%;padding:0;background:none;border:none;accent-color:var(--accent);height:32px" aria-label="Amount to cut each month">
+    <input type="range" id="wi-amt" min="0" max="500" step="10" value="50" oninput="renderWhatIf()" class="range" aria-label="Amount to cut each month">
     <div id="wi-out" style="margin-top:8px"></div></div>
   <div class="card"><div class="card-title">Shared wishlist</div>
     <div class="balance-label" style="margin-bottom:8px">You both see and edit this list.</div>
     <div class="list" id="wish-list"></div>
     <div class="ocr-line" style="display:flex;gap:6px;margin-top:10px"><input id="w-name" placeholder="Thing, e.g. New couch" maxlength="60" style="flex:2;min-width:0"><input id="w-cost" type="number" inputmode="decimal" placeholder="$ cost" style="flex:1;min-width:0"></div>
     <button class="btn btn-primary" style="margin-top:8px" onclick="addWish()">Add to wishlist</button></div>
-  <div class="card">
-    <div class="card-title">This month</div>
-    <div style="font-size:14px">Kept <span id="sv-amt" style="font-weight:600">—</span></div>
-    <div class="meter-label"><span>Spent</span><span id="sv-pct">—</span></div>
-    <div class="meter-bar"><div class="meter-fill" id="sv-bar" style="width:0"></div></div>
-  </div>
+  <div class="card"><div class="card-title">Joint goals</div><div id="jgoals"></div>
+    <div style="display:flex;gap:6px;margin-top:10px"><input id="jg-name" placeholder="e.g. Japan trip" maxlength="40" style="flex:2;min-width:0"><input id="jg-amt" type="number" inputmode="decimal" placeholder="$ target" style="flex:1;min-width:0"></div>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="addJGoal()">Add joint goal</button></div>
+  <div class="card"><div class="card-title">Cards, loans and savings</div><div id="accts"></div>
+    <button class="btn btn-secondary" style="margin-top:10px" onclick="openAcct()">+ Add a card, loan or account</button></div>
+  <div class="card"><div class="card-title">Trends</div><div id="trends"></div></div>
+  <div class="card"><div class="card-title">The bigger picture</div><div id="stand"></div></div>
   <div id="tips"></div>
-  <div class="card">
-    <div class="card-title">Expected pay each month</div>
-    <div class="form-group"><input type="number" inputmode="decimal" id="pay" placeholder="e.g. 4200"></div>
-    <div class="balance-label" style="margin:-4px 0 12px">Penny Sense works from this figure until your pay actually lands, then switches to what you received if it’s more.</div>
-    <button class="btn btn-primary" onclick="savePay()">Save expected pay</button>
-  </div>
-  <div class="card">
-    <div class="card-title">Monthly savings goal</div>
-    <div class="form-group"><input type="number" inputmode="decimal" id="goal" placeholder="e.g. 500"></div>
-    <button class="btn btn-primary" onclick="saveGoal()">Save goal</button>
-  </div>
 </div>
 
 <div id="view-settings" class="view">
@@ -284,6 +303,18 @@ input:focus,select:focus{border-color:var(--accent)}
     <p class="hint">Saved on this phone only, so you and your partner can each pick your own.</p>
   </div>
   <div class="card">
+    <div class="card-title">App lock</div>
+    <div class="balance-label" id="lock-status"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-secondary btn-sm" id="lock-set" onclick="showLock('set1')">Set a passcode</button><button class="btn btn-secondary btn-sm" id="lock-bio" style="display:none" onclick="enableBio()">Use Face ID too</button><button class="btn btn-secondary btn-sm" id="lock-off" style="display:none" onclick="lockOff()">Turn off</button></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Your categories</div>
+    <div id="cat-list" class="tags" style="margin-bottom:10px"></div>
+    <div style="display:flex;gap:6px"><input id="c-emoji" placeholder="🐶" maxlength="4" style="width:64px;flex:none;text-align:center"><input id="c-name" placeholder="e.g. Pets" maxlength="20" style="flex:1;min-width:0"><select id="c-type" style="width:120px;flex:none"><option value="expense">Spending</option><option value="income">Income</option></select></div>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="addCat()">Add category</button>
+    <p class="hint">Your own categories show up everywhere: adding, screenshots, limits and search. Synced to your account.</p>
+  </div>
+  <div class="card">
     <div class="card-title">Screenshot reading</div>
     <div class="form-group"><label for="s-key">Anthropic API key</label><input id="s-key" type="password" placeholder="sk-ant-api…" autocomplete="off"></div>
     <button class="btn btn-secondary" onclick="saveKey()">Save key on this phone</button>
@@ -291,10 +322,11 @@ input:focus,select:focus{border-color:var(--accent)}
   </div>
   <div class="card">
     <button class="btn btn-secondary" onclick="exportData()" style="margin-bottom:10px">Download my data</button>
+    <button class="btn btn-secondary" onclick="exportCsv()" style="margin-bottom:10px">Download my transactions (spreadsheet)</button>
     <button class="btn btn-secondary" onclick="exportTax()" style="margin-bottom:10px">Download tax items (this financial year)</button>
     <button class="btn btn-danger" onclick="signOut()">Sign out</button>
   </div>
-  <p class="hint" style="text-align:center;margin:18px 0">Version 28 Nov: bank balance, goals, month sharing</p>
+  <p class="hint" style="text-align:center;margin:18px 0">Version 6 Dec (2): bank file import, cards and loans, trends, app lock, offline</p>
 </div>
 </div>
 
@@ -308,6 +340,7 @@ input:focus,select:focus{border-color:var(--accent)}
   <div class="form-group"><label for="tx-card">Card or account</label>
     <select id="tx-card" onchange="$('tx-card-new').style.display=this.value==='__new'?'block':'none';if(this.value==='__new')$('tx-card-new').focus()"></select>
     <input id="tx-card-new" placeholder="Card name, e.g. Amex" style="display:none;margin-top:8px" maxlength="30"></div>
+  <div class="form-group"><button type="button" class="btn btn-secondary btn-sm" id="split-btn" onclick="addSplit()">Split into categories</button><div id="split-rows"></div><div class="balance-label" id="split-sum" style="margin-top:6px"></div></div>
   <div class="form-group"><label for="tx-note">Note</label><textarea id="tx-note" rows="2" maxlength="500" placeholder="Optional, e.g. warranty 2 years"></textarea></div>
   <div class="form-group"><label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0"><input type="checkbox" id="tx-tax" style="width:22px;height:22px;flex:none"> Work or tax-deductible expense</label></div>
   <div class="form-group"><label>Receipt photo</label>
@@ -320,22 +353,59 @@ input:focus,select:focus{border-color:var(--accent)}
   <button class="btn btn-danger" id="tx-del" style="margin-top:10px;display:none">Delete</button>
 </div></div>
 
+<div class="overlay" id="acct-modal"><div class="modal">
+  <button class="close" onclick="closeM('acct-modal')" aria-label="Close">×</button>
+  <h3 id="acct-title">Add a card, loan or account</h3>
+  <div class="form-group"><label for="a-kind">Type</label><select id="a-kind" onchange="acctKind()"><option value="card">Credit card</option><option value="loan">Loan</option><option value="saving">Savings account</option><option value="super">Super</option></select></div>
+  <div class="form-group"><label for="a-name">Name</label><input id="a-name" list="a-cards" maxlength="30" placeholder="e.g. Amex"><datalist id="a-cards"></datalist></div>
+  <div class="form-group"><label for="a-bal" id="a-bal-l">Balance owing now ($)</label><input id="a-bal" type="number" inputmode="decimal" step="0.01"></div>
+  <div class="form-group a-card"><label for="a-limit">Credit limit ($)</label><input id="a-limit" type="number" inputmode="decimal"></div>
+  <div class="form-group a-card"><label for="a-due">Next statement due date</label><input id="a-due" type="date"></div>
+  <div class="form-group a-debt"><label for="a-rate">Interest rate (% a year)</label><input id="a-rate" type="number" inputmode="decimal" step="0.01"></div>
+  <div class="form-group a-debt"><label for="a-pay">What you pay off each month ($)</label><input id="a-pay" type="number" inputmode="decimal"></div>
+  <button class="btn btn-primary" onclick="saveAcct(false)">Save</button>
+  <button class="btn btn-secondary" id="a-paid" style="margin-top:10px;display:none" onclick="saveAcct(true)">Statement paid, move due date on a month</button>
+  <button class="btn btn-danger" id="a-del" style="margin-top:10px;display:none" onclick="delAcct()">Remove</button>
+  <p class="hint">A card’s balance keeps itself up to date from the spending and payments you log on that card. Saved to your account. Only you can see it.</p>
+</div></div>
+
+<div id="lock" role="dialog" aria-modal="true" aria-label="App locked" style="display:none;position:fixed;inset:0;z-index:999;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px">
+  <img src="icon-192.png" alt="" width="64" height="64" style="border-radius:14px">
+  <div id="lock-msg" style="font-weight:600;font-size:17px">Enter your passcode</div>
+  <div id="lock-dots" style="display:flex;gap:14px;height:16px"></div>
+  <div id="lock-pad" style="display:grid;grid-template-columns:repeat(3,72px);gap:14px"></div>
+  <button class="btn btn-secondary btn-sm" id="lock-bio-btn" style="display:none;width:auto" onclick="bioUnlock(false)">Use Face ID</button>
+  <button class="btn btn-secondary btn-sm" id="lock-forgot" style="width:auto">Forgot passcode</button>
+</div>
+
+<div class="overlay" id="bs-modal"><div class="modal">
+  <button class="close" onclick="closeM('bs-modal')" aria-label="Close">×</button>
+  <h3 id="bs-title"></h3>
+  <div id="bs-info" class="balance-label" style="margin:-8px 0 12px"></div>
+  <div id="bs-match"></div>
+  <label id="bs-log-wrap" style="display:flex;align-items:center;gap:10px;margin-bottom:12px;text-transform:none;letter-spacing:0;font-family:inherit;font-weight:400;font-size:14px"><input type="checkbox" id="bs-log" style="width:22px;height:22px;flex:none"><span id="bs-log-txt"></span></label>
+  <button class="btn btn-primary" id="bs-pay">Mark paid</button>
+  <button class="btn btn-secondary" style="margin-top:10px" id="bs-edit">Edit bill</button>
+  <button class="btn btn-danger" style="margin-top:10px" id="bs-del">Delete bill</button>
+</div></div>
+
 <div class="overlay" id="bill-modal"><div class="modal">
   <button class="close" onclick="closeM('bill-modal')" aria-label="Close">×</button>
-  <h3>Add bill</h3>
+  <h3 id="bill-title">Add bill</h3>
   <div class="form-group"><label for="b-name">Bill</label><input id="b-name" placeholder="e.g. Electricity"></div>
   <div class="form-group"><label for="b-amt">Amount ($)</label><input id="b-amt" type="number" inputmode="decimal" step="0.01"></div>
-  <div class="form-group"><label for="b-due">Due</label><input id="b-due" type="date"></div>
+  <div class="form-group"><label for="b-due">Next due date</label><input id="b-due" type="date"><div class="balance-label" style="margin-top:4px">The next date it’s due, not the last time you paid. A past date counts as unpaid.</div></div>
   <div class="form-group"><label for="b-payer">Who pays</label><select id="b-payer"><option value="shared">Shared</option><option value="me">Me</option><option value="partner">Partner</option></select></div>
   <div class="form-group"><label for="b-recur">Repeats</label><select id="b-recur"><option value="once">Doesn't repeat</option><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></div>
-  <button class="btn btn-primary" onclick="addBill()">Add bill</button>
+  <button class="btn btn-primary" id="b-save" onclick="addBill()">Add bill</button>
 </div></div>
 
 <div class="overlay" id="ocr-modal"><div class="modal">
   <button class="close" onclick="closeM('ocr-modal')" aria-label="Close">×</button>
   <h3>Check these transactions</h3>
+  <button class="btn btn-secondary btn-sm" id="ocr-flip" style="display:none;margin:-4px 0 12px" onclick="flipOcr()">⇅ Swap money in and out</button>
   <p class="hint" style="margin:-10px 0 12px" id="ocr-hint">Tap any field to fix it, untick any you don't want. The screenshot has already been discarded.</p>
-  <div class="form-group"><label>Which card is this screenshot from?</label>
+  <div class="form-group"><label>Which card or account is this from?</label>
     <select id="ocr-card" onchange="cardChanged()"></select>
     <input id="ocr-card-new" placeholder="Card name, e.g. Amex" style="display:none;margin-top:8px" maxlength="30"></div>
   <div id="ocr-list"></div>
@@ -430,8 +500,25 @@ $('a-go').onclick = async () => {
   } catch (e) { $('auth-msg').textContent = e.message || 'Sign in failed. Check your email and password.'; }
   $('a-go').disabled = false;
 };
+$('a-forgot').onclick = async () => {
+  const email = $('a-email').value.trim();
+  if (!email) { $('auth-msg').textContent = 'Type your email above first, then tap Forgot password.'; return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  $('auth-msg').textContent = error ? error.message : 'Check your email for a link to reset your password. Open it on this phone.';
+};
+let resetting = /type=recovery/.test(location.hash);
+$('r-go').onclick = async () => {
+  const password = $('r-pass').value;
+  if (password.length < 6) { $('reset-msg').textContent = 'Use at least 6 characters.'; return; }
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) { $('reset-msg').textContent = error.message; return; }
+  resetting = false; history.replaceState(null, '', location.pathname); $('reset').style.display = 'none';
+  const { data } = await sb.auth.getSession(); if (data.session?.user && !started) start(data.session.user); else location.reload();
+};
 sb.auth.onAuthStateChange((evt, session) => {
+  if (evt === 'PASSWORD_RECOVERY') resetting = true;
   setTimeout(() => {
+    if (resetting && session?.user) { $('auth').style.display = 'none'; $('app').style.display = 'none'; $('reset').style.display = 'block'; return; }
     if (session?.user) { if (!started) start(session.user); }
     else { started = false; me = null; $('app').style.display = 'none'; $('auth').style.display = 'block'; }
   }, 0);
@@ -444,20 +531,21 @@ async function start(user) {
   $('auth').style.display = 'none'; $('app').style.display = 'block';
   const { data: prof } = await sb.from('profiles').select('id').eq('id', me.id).maybeSingle();
   if (!prof) await sb.from('profiles').insert({ id: me.id, name: me.user_metadata?.name || me.email.split('@')[0] });
-  try { $('s-key').value = localStorage.getItem('ps_key') || ''; $('goal').value = localStorage.getItem('ps_goal') || ''; $('pay').value = localStorage.getItem('ps_pay') || ''; } catch (e) {}
+  try { $('s-key').value = localStorage.getItem('ps_key') || ''; loadSetup(); } catch (e) {}
   await loadAll();
   sb.channel('penny')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, queueLoad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bills' }, queueLoad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wishlist' }, queueLoad)
     .subscribe();
+  sb.channel('penny-goals').on('postgres_changes', { event: '*', schema: 'public', table: 'shared_goals' }, queueLoad).on('postgres_changes', { event: '*', schema: 'public', table: 'goal_adds' }, queueLoad).subscribe();
 }
 let loadTimer;
 function queueLoad() { clearTimeout(loadTimer); loadTimer = setTimeout(loadAll, 300); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) loadAll(); });
 
 // ---- Sync this phone's own settings to Supabase (private to you) ----
-const SYNC_KEYS = ['ps_pay', 'ps_goal', 'ps_goals', 'ps_anchor', 'ps_cards', 'ps_rules', 'ps_lastcard'];
+const SYNC_KEYS = ['ps_accts', 'ps_pay', 'ps_payfreq', 'ps_paynext', 'ps_goal', 'ps_goals', 'ps_limits', 'ps_review', 'ps_cats', 'ps_anchor', 'ps_cards', 'ps_rules', 'ps_lastcard'];
 let syncReady = false, syncTimer = null, syncOff = false;
 (() => {
   const set = Storage.prototype.setItem, rem = Storage.prototype.removeItem;
@@ -473,7 +561,7 @@ async function syncUp() {
 async function syncDown() {
   const { data, error } = await sb.from('user_settings').select('data').eq('user_id', me.id).maybeSingle();
   if (error) { syncOff = true; syncReady = true; return; }
-  if (data && data.data) { syncReady = false; SYNC_KEYS.forEach(k => { if (k in data.data) localStorage.setItem(k, data.data[k]); }); syncReady = true; }
+  if (data && data.data) { syncReady = false; SYNC_KEYS.forEach(k => { if (k in data.data) localStorage.setItem(k, data.data[k]); }); syncReady = true; try { loadSetup(); } catch (e) {} }
   else { syncReady = true; syncUp(); }
 }
 let synced = false;
@@ -484,12 +572,20 @@ async function loadAll() {
     sb.from('transactions').select('*').order('date', { ascending: false }).order('created_at', { ascending: false }).limit(3000),
     sb.from('bills').select('*').order('due_date')
   ]);
-  if (t.error || b.error) { toast('Couldn’t load. Check your connection.'); return; }
+  if (t.error || b.error) {
+    let c = null; try { c = JSON.parse(localStorage.getItem('ps_cache')); } catch (e) {}
+    if (c && c.uid === me.id) { names = c.names || {}; txs = c.txs || []; bills = c.bills || []; wish = c.wish ?? null; jgoals = c.jgoals ?? null; showOffline(c.at); renderAll(); }
+    else toast('Couldn’t load. Check your connection.');
+    return;
+  }
+  $('offline').style.display = 'none';
+  try { const [g, a] = await Promise.all([sb.from('shared_goals').select('*').order('created_at'), sb.from('goal_adds').select('*')]); jgoals = g.error || a.error ? null : { goals: (g.data || []).map(x => ({ ...x, target: Number(x.target) })), adds: (a.data || []).map(x => ({ ...x, amount: Number(x.amount) })) }; } catch (e) { jgoals = null; }
   try { const w = await sb.from('wishlist').select('*').order('created_at'); wish = w.error ? null : (w.data || []); } catch (e) { wish = null; }
   try { const ph = await sb.from('tx_photos').select('tx_id'); photoIds = new Set(ph.error ? [] : (ph.data || []).map(r => r.tx_id)); } catch (e) { photoIds = new Set(); }
   names = {}; (p.data || []).forEach(r => names[r.id] = r.name);
   txs = t.data.map(r => ({ ...r, amount: Number(r.amount) }));
   bills = b.data.map(r => ({ ...r, amount: Number(r.amount) }));
+  try { localStorage.setItem('ps_cache', JSON.stringify({ uid: me.id, at: Date.now(), names, txs, bills, wish, jgoals })); } catch (e) {}
   $('who').textContent = names[me.id] || '';
   $('s-name').value = names[me.id] || '';
   renderAll();
@@ -497,13 +593,29 @@ async function loadAll() {
 
 // ── render ──
 function renderSafe() {
-  const st = standNums(), d = new Date(), daysLeft = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
-  const left = st.mFree - st.goal, perDay = left / daysLeft;
+  const st = standNums(), d = new Date();
+  $('mc-title').textContent = d.toLocaleString('en-AU', { month: 'long' });
+  const row = (a, v, c, bold) => `<div class="meter-label" style="margin:6px 0"><span${bold ? ' style="font-weight:600;color:var(--text)"' : ''}>${a}</span><span style="font-weight:600;${c ? 'color:' + c : ''}">${v}</span></div>`;
+  if (st.base <= 0) {
+    $('safe').textContent = '—'; $('safe').style.color = '';
+    $('safe-sub').textContent = 'Add your pay under Your month setup on the Save tab, or log it, to see what’s safe to spend.';
+    $('mc-rows').innerHTML = row('Spent so far', money(st.mOut), 'var(--red)') + row('Bills still to pay (your share)', money(st.mDue), 'var(--amber)');
+    return;
+  }
+  const perDay = st.left / st.daysLeft;
   $('safe').textContent = (perDay < 0 ? '−' : '') + money(Math.abs(perDay)) + ' a day';
-  $('safe').style.color = perDay < 0 ? 'var(--red)' : '';
-  $('safe-sub').textContent = st.base <= 0 ? 'Set your expected pay on the Save tab to see this.'
-    : perDay < 0 ? `You’re ${money(-left)} over for this month after bills${st.goal ? ' and savings' : ''}.`
-    : `${money(left)} left after bills${st.goal ? ' and your ' + money(st.goal) + ' savings' : ''}, over the ${daysLeft} day${daysLeft === 1 ? '' : 's'} to the end of the month.`;
+  $('safe').style.color = perDay < 0 ? 'var(--red)' : 'var(--green)';
+  $('safe-sub').textContent = perDay < 0 ? `You’re ${money(-st.left)} over plan for this month.` : `safe to spend for the ${st.daysLeft} day${st.daysLeft === 1 ? '' : 's'} left this month`;
+  const used = Math.max(0, Math.min(100, Math.round((st.mOut + st.mDue + st.goal) / st.base * 100)));
+  $('mc-rows').innerHTML =
+    row(`Pay this month${st.pending > 0.005 ? ` <span class="meta">(${money(st.pending)} still to come)</span>` : ''}`, money(st.base), 'var(--green)') +
+    row('Spent so far', '−' + money(st.mOut), 'var(--red)') +
+    row('Bills still to pay <span class="meta">(your share)</span>', '−' + money(st.mDue), 'var(--amber)') +
+    (st.goal ? row('Putting aside to save', '−' + money(st.goal), 'var(--accent)') : '') +
+    `<div style="border-top:1px solid var(--border);margin:8px 0 0;padding-top:4px">${row('Left to spend', neg(st.left), st.left < 0 ? 'var(--red)' : 'var(--green)', true)}</div>` +
+    `<div class="meter-bar" style="margin:6px 0 4px"><div class="meter-fill" style="width:${used}%;background:${used >= 100 ? 'var(--red)' : used > 85 ? 'var(--amber)' : 'var(--green)'}"></div></div>
+     <div class="balance-label">${used}% of this month’s pay is spent or spoken for.</div>` +
+    (st.np ? `<div class="balance-label" style="margin-top:8px">💰 Next pay ${st.np === todayStr() ? 'today' : fmtDate(st.np)}${st.dueBeforePay > 0 ? ` · ${money(st.dueBeforePay)} of bills due before then` : ' · no bills due before then'}</div>` : '');
 }
 let wish = null, photoIds = new Set();
 const monthKey = (d, back) => { const x = new Date(d.getFullYear(), d.getMonth() - back, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
@@ -516,7 +628,7 @@ function findSubs() {
   Object.entries(g).forEach(([k, list]) => {
     list.sort((a, b) => a.date.localeCompare(b.date));
     const months = new Set(list.map(t => t.date.slice(0, 7)));
-    if (months.size < 2 || list.length > months.size * 2) return;
+    if (months.size < 2 || list.length !== months.size) return;
     const amts = list.map(t => t.amount).sort((a, b) => a - b), med = amts[Math.floor(amts.length / 2)];
     if (!list.every(t => Math.abs(t.amount - med) <= Math.max(1, med * .25))) return;
     const last = list[list.length - 1], prev = list[list.length - 2];
@@ -543,8 +655,14 @@ function renderInsights() {
   if (past.length) Object.entries(cur).forEach(([c, v]) => {
     if (c === 'Transfer') return;
     const avg = past.reduce((x, o) => x + (o[c] || 0), 0) / past.length;
-    if (avg > 0 && v > avg * 1.5 && v - avg > 40) notes.push(`${EMOJI[c] || '📌'} <b>${esc(c)}</b> is ${Math.round((v / avg - 1) * 100)}% higher than a typical month (${money(v)} vs about ${money(avg)}).`);
+    if (avg >= 30 && v > avg * 1.5 && v - avg > 40) notes.push(`${EMOJI[c] || '📌'} <b>${esc(c)}</b> is ${Math.round((v / avg - 1) * 100)}% higher than a typical month (${money(v)} vs about ${money(avg)}).`);
   });
+  getAccts().forEach(a => {
+    if (a.kind !== 'card' || !a.due) return; const dd = Math.round((new Date(a.due + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 864e5);
+    if (dd >= 0 && dd <= 5) notes.unshift(`💳 <b>${esc(a.name)}</b> statement is due ${dd === 0 ? 'today' : 'in ' + dd + ' day' + (dd === 1 ? '' : 's')}. Pay it in full to avoid interest.`);
+    else if (dd < 0 && dd > -15) notes.unshift(`💳 <b>${esc(a.name)}</b> statement was due ${fmtDate(a.due)}. Paid it? Tap the card on the Save tab to move the date on.`);
+  });
+  const lim = getLimits(); Object.keys(lim).forEach(c => { const v = cur[c] || 0; if (v >= lim[c]) notes.unshift(`🚫 <b>${esc(c)}</b> is over its ${money(lim[c])} limit (${money(v)} so far).`); else if (v >= lim[c] * .8) notes.push(`⚠️ <b>${esc(c)}</b> has used ${Math.round(v / lim[c] * 100)}% of its ${money(lim[c])} limit.`); });
   findSubs().filter(x => x.rise).forEach(x => notes.push(`📈 <b>${esc(x.name)}</b> went up from ${money(x.rise)} to ${money(x.amount)}.`));
   const box = $('insights'); box.style.display = notes.length ? '' : 'none';
   box.innerHTML = `<div class="card-title">Worth a look</div>` + notes.slice(0, 5).map(n => `<div style="font-size:14px;margin:8px 0">${n}</div>`).join('');
@@ -617,7 +735,161 @@ function exportTax() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = `penny-sense-tax-${y}-${String(y + 1).slice(2)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-function renderAll() { renderSafe(); renderInsights(); renderSubs(); renderHabits(); renderWhatIf(); renderWish(); renderFilters(); renderDash(); renderMonths(); renderTx(); renderBills(); renderSave(); renderStand(); renderGoals(); }
+// a logged payment that looks like this bill's current due date
+function findBillMatch(b) {
+  if (b.recur === 'once' && b.paid) return null;
+  const due = new Date(b.due_date + 'T00:00:00'), from = todayStr(new Date(due.getFullYear(), due.getMonth(), due.getDate() - 10)), to = todayStr(new Date(due.getFullYear(), due.getMonth(), due.getDate() + 5));
+  const words = b.name.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3), share = b.amount * myShare(b);
+  let best = null, bestGap = 99;
+  txs.filter(mine).forEach(t => {
+    if (t.type !== 'expense' || t.date < from || t.date > to) return;
+    const amtOk = [b.amount, share].some(a => a > 0 && Math.abs(t.amount - a) <= Math.max(1, a * .03));
+    const nameOk = words.some(w => t.description.toLowerCase().includes(w));
+    const gap = Math.abs((new Date(t.date + 'T00:00:00') - due) / 864e5);
+    if (amtOk && (nameOk || gap <= 3) && gap < bestGap) { best = t; bestGap = gap; }
+  });
+  return best;
+}
+function renderMatches() {
+  const soon = todayStr(new Date(Date.now() + 5 * 864e5)), found = [];
+  bills.forEach(b => { if (b.due_date <= soon) { const t = findBillMatch(b); if (t) found.push({ b, t }); } });
+  const box = $('matches'); box.style.display = found.length ? '' : 'none';
+  if (!found.length) return;
+  box.innerHTML = '<div class="card-title">Looks paid already</div><div class="balance-label" style="margin-bottom:8px">These payments in your spending match a bill. Tap to mark the bill paid.</div><div class="list" id="match-list"></div>';
+  found.forEach(({ b, t }) => {
+    const el = document.createElement('div'); el.className = 'item';
+    el.innerHTML = `<div class="info"><div class="name">${esc(b.name)} <span class="meta">due ${fmtDate(b.due_date)}</span></div><div class="meta">${esc(t.description)} · ${money(t.amount)} · ${fmtDate(t.date)}</div></div>`;
+    const btn = document.createElement('button'); btn.className = 'btn btn-primary btn-sm'; btn.textContent = 'Mark paid'; btn.onclick = () => payBill(b, false);
+    el.appendChild(btn); $('match-list').appendChild(el);
+  });
+}
+function openBillSheet(b) {
+  const recurTxt = { once: 'One-off', weekly: 'Weekly', fortnightly: 'Fortnightly', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' }[b.recur] || b.recur;
+  $('bs-title').textContent = b.name;
+  $('bs-info').textContent = `${money(b.amount)} · ${recurTxt} · ${payerText(b)} · ${b.recur === 'once' ? (b.paid ? 'paid' : 'due ' + fmtDate(b.due_date)) : 'next due ' + fmtDate(b.due_date)}`;
+  const m = findBillMatch(b), share = Math.round(b.amount * myShare(b) * 100) / 100, paying = b.recur !== 'once' || !b.paid;
+  $('bs-match').innerHTML = m ? `<div class="tip" style="margin-bottom:12px"><div class="tip-title">Already in your spending?</div><div class="tip-body">${esc(m.description)} · ${money(m.amount)} on ${fmtDate(m.date)} looks like this bill, so it won’t be added again.</div></div>` : '';
+  const showLog = paying && !m && share > 0;
+  $('bs-log-wrap').style.display = showLog ? 'flex' : 'none'; $('bs-log').checked = showLog;
+  $('bs-log-txt').textContent = `Also add ${myShare(b) < 1 ? 'your share, ' : ''}${money(share)}, to your spending`;
+  $('bs-pay').textContent = b.recur === 'once' ? (b.paid ? 'Mark unpaid' : 'Mark paid') : `Mark ${fmtDate(b.due_date)} paid`;
+  $('bs-pay').onclick = () => payBill(b, showLog && $('bs-log').checked);
+  $('bs-edit').onclick = () => openBill(b);
+  $('bs-del').onclick = () => { closeM('bs-modal'); delBill(b); };
+  openM('bs-modal');
+}
+function exportIcs() {
+  const R = { weekly: 'FREQ=WEEKLY', fortnightly: 'FREQ=WEEKLY;INTERVAL=2', monthly: 'FREQ=MONTHLY', quarterly: 'FREQ=MONTHLY;INTERVAL=3', yearly: 'FREQ=YEARLY' };
+  const ic = v => String(v).replace(/[\\,;]/g, m => '\\' + m);
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const list = bills.filter(b => myShare(b) > 0 && !(b.recur === 'once' && b.paid));
+  if (!list.length) { toast('No bills of yours to add yet.'); return; }
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Penny Sense//Bills//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Penny Sense bills'];
+  list.forEach(b => {
+    const [y, mo, dd] = b.due_date.split('-').map(Number), end = todayStr(new Date(y, mo - 1, dd + 1)).replace(/-/g, '');
+    L.push('BEGIN:VEVENT', `UID:bill-${b.id}@pennysense`, 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + b.due_date.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + end,
+      'SUMMARY:' + ic(`${b.name} due ${money(b.amount)}${b.payer === 'shared' ? ' (shared)' : ''}`));
+    if (R[b.recur]) L.push('RRULE:' + R[b.recur]);
+    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ic(`${b.name} is due tomorrow`), 'TRIGGER:-PT15H', 'END:VALARM', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type: 'text/calendar' }));
+  a.download = 'penny-sense-bills.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Open the downloaded file and choose Add All to put your bills in your calendar.');
+}
+// ---- Spending limits ----
+function getLimits() { try { return JSON.parse(localStorage.getItem('ps_limits')) || {}; } catch (e) { return {}; } }
+function putLimits(l) { try { localStorage.setItem('ps_limits', JSON.stringify(l)); } catch (e) {} }
+function addLimit() {
+  const c = $('l-cat').value, a = parseFloat($('l-amt').value);
+  if (!c || !(a > 0)) { toast('Pick a category and a monthly amount.'); return; }
+  const l = getLimits(); l[c] = a; putLimits(l); $('l-amt').value = ''; renderAll();
+}
+function delLimit(c) { const l = getLimits(); delete l[c]; putLimits(l); renderAll(); }
+function renderLimits() {
+  const l = getLimits(), d = new Date(), day = d.getDate(), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), spent = catSpend(todayStr().slice(0, 7));
+  $('l-cat').innerHTML = CATS.expense.filter(c => c !== 'Transfer').map(c => `<option${l[c] ? '' : ''}>${esc(c)}</option>`).join('');
+  const keys = Object.keys(l);
+  $('limits').innerHTML = keys.length ? keys.map(c => {
+    const v = spent[c] || 0, pct = Math.round(v / l[c] * 100), pace = day >= 10 ? v / day * dim : null, col = pct >= 100 ? 'var(--red)' : pct >= 80 ? 'var(--amber)' : 'var(--green)';
+    const note = pct >= 100 ? `Over by ${money(v - l[c])}` : `${money(l[c] - v)} left${pace && pace > l[c] ? ` · on pace for ${money(pace)}` : ''}`;
+    return `<div style="margin-bottom:12px;position:relative;padding-right:30px"><div class="meter-label"><span>${EMOJI[c] || ''} ${esc(c)}</span><span>${money(v)} of ${money(l[c])}</span></div>
+      <div class="meter-bar"><div class="meter-fill" style="width:${Math.min(100, pct)}%;background:${col}"></div></div><div class="balance-label" style="color:${pct >= 80 ? col : ''}">${note}</div>
+      <button class="x" style="position:absolute;right:0;top:0" onclick="delLimit('${esc(c)}')" aria-label="Remove limit">×</button></div>`;
+  }).join('') : '<div class="balance-label">Set a monthly limit for a category, like Dining $300, and track it here.</div>';
+}
+// ---- Last month in review (first week of each month) ----
+function renderReview() {
+  const d = new Date(), box = $('review'), lm = monthKey(d, 1); let seen = null; try { seen = localStorage.getItem('ps_review'); } catch (e) {}
+  const my = txs.filter(mine).filter(counts), tot = m => { const l = my.filter(t => t.date.startsWith(m)); return { i: l.filter(t => t.type === 'income').reduce((x, t) => x + t.amount, 0), o: l.filter(t => t.type === 'expense').reduce((x, t) => x + t.amount, 0), n: l.length }; };
+  const a = tot(lm), p = tot(monthKey(d, 2));
+  if (d.getDate() > 7 || seen === lm || !a.n) { box.style.display = 'none'; return; }
+  const name = new Date(d.getFullYear(), d.getMonth() - 1, 1).toLocaleString('en-AU', { month: 'long' }), pname = new Date(d.getFullYear(), d.getMonth() - 2, 1).toLocaleString('en-AU', { month: 'short' });
+  const kept = a.i - a.o, pk = p.i - p.o, cats = Object.entries(catSpend(lm)).filter(([c]) => c !== 'Transfer').sort((x, y) => y[1] - x[1]).slice(0, 3);
+  const lim = getLimits(), lk = Object.keys(lim), within = lk.filter(c => (catSpend(lm)[c] || 0) <= lim[c]).length;
+  let goal = 0; try { goal = parseFloat(localStorage.getItem('ps_goal')) || 0; } catch (e) {}
+  const cmp = (v, pv) => !p.n ? '' : Math.abs(v - pv) < 0.5 ? ` <span class="meta">same as ${pname}</span>` : ` <span class="meta">${v > pv ? '▲' : '▼'} ${money(Math.abs(v - pv))} vs ${pname}</span>`;
+  const row = (a1, v, c) => `<div class="meter-label" style="margin:6px 0"><span>${a1}</span><span style="font-weight:600;${c ? 'color:' + c : ''}">${v}</span></div>`;
+  box.style.display = '';
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div class="card-title" style="margin:0">${name} in review</div><button class="x" onclick="closeReview()" aria-label="Hide review">×</button></div>` +
+    row('Money in' + cmp(a.i, p.i), money(a.i), 'var(--green)') + row('Money out' + cmp(a.o, p.o), money(a.o), 'var(--red)') + row('Kept' + cmp(kept, pk), neg(kept), kept < 0 ? 'var(--red)' : 'var(--green)') +
+    (cats.length ? `<div class="balance-label" style="margin:8px 0 2px">Top spending: ${cats.map(([c, v]) => `${EMOJI[c] || ''} ${esc(c)} ${money(v)}`).join(' · ')}</div>` : '') +
+    (goal ? `<div class="balance-label">${kept >= goal ? '🎯 You kept more than your ' + money(goal) + ' savings target.' : 'Kept ' + money(Math.max(0, kept)) + ' of your ' + money(goal) + ' savings target.'}</div>` : '') +
+    (lk.length ? `<div class="balance-label">Stayed within ${within} of ${lk.length} spending limit${lk.length === 1 ? '' : 's'}.</div>` : '');
+}
+function closeReview() { try { localStorage.setItem('ps_review', monthKey(new Date(), 1)); } catch (e) {} renderReview(); }
+// ---- Quick add from things you log often ----
+function renderQuick() {
+  const since = todayStr(new Date(Date.now() - 120 * 864e5)), g = {};
+  txs.filter(mine).filter(t => t.type === 'expense' && counts(t) && t.date >= since).forEach(t => { const k = t.description.trim().toLowerCase(); (g[k] = g[k] || []).push(t); });
+  const fav = Object.values(g).filter(l => l.length >= 2).sort((a, b) => b.length - a.length).slice(0, 4).map(l => l.sort((x, y) => y.date.localeCompare(x.date))[0]);
+  const box = $('quick'); box.innerHTML = ''; box.style.display = fav.length ? '' : 'none';
+  fav.forEach(t => { const b = document.createElement('button'); b.className = 'tag'; b.textContent = `${EMOJI[t.category] || '＋'} ${t.description.slice(0, 16)} ${money(t.amount)}`; b.onclick = () => quickAdd(t); box.appendChild(b); });
+}
+function quickAdd(t) {
+  openTx(); setSeg('tx-type', 't', 'expense'); buildCats('expense', t.category);
+  $('tx-desc').value = t.description; $('tx-amt').value = t.amount; setSeg('tx-vis', 'v', t.shared ? 'shared' : 'private');
+  if (t.card && [...$('tx-card').options].some(o => o.value === t.card)) $('tx-card').value = t.card;
+  setTimeout(() => { $('tx-amt').focus(); $('tx-amt').select(); }, 80);
+}
+function exportCsv() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const list = txs.filter(mine).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const csv = ['Date,Type,Description,Category,Card,Amount,Shared,Tax,Note'].concat(list.map(t => [t.date, t.type === 'income' ? 'In' : 'Out', q(t.description), q(t.category), q(t.card), (t.type === 'income' ? '' : '-') + t.amount.toFixed(2), t.shared ? 'yes' : '', t.tax ? 'yes' : '', q(t.note)].join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `penny-sense-transactions-${todayStr()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+// ---- Credit cards: what's owed, when it's due, and spending vs payments this month ----
+function cardRec(name, month) {
+  const n = name.toLowerCase(), first = n.split(/\s+/)[0], mineT = txs.filter(mine).filter(t => t.date.startsWith(month));
+  const spent = mineT.filter(t => t.card === name && t.type === 'expense' && counts(t)).reduce((x, t) => x + t.amount, 0);
+  const refunds = mineT.filter(t => t.card === name && t.type === 'income' && counts(t)).reduce((x, t) => x + t.amount, 0);
+  // payments seen on the card itself, and payments out of other accounts that mention the card
+  const onCard = mineT.filter(t => t.card === name && t.type === 'income' && t.category === 'Transfer');
+  const fromBank = mineT.filter(t => t.card !== name && t.type === 'expense' && t.category === 'Transfer' && first.length >= 3 && t.description.toLowerCase().includes(first));
+  const pays = [...onCard];
+  fromBank.forEach(b => { if (!onCard.some(c => Math.abs(c.amount - b.amount) < 0.01 && Math.abs(new Date(c.date) - new Date(b.date)) <= 5 * 864e5)) pays.push(b); });
+  return { spent: spent - refunds, paid: pays.reduce((x, t) => x + t.amount, 0) };
+}
+function renderCardsRec() {
+  const box = $('cards-rec'), cards = getAccts().map((a, i) => ({ a, i })).filter(x => x.a.kind === 'card');
+  if (!cards.length) { box.innerHTML = `<div class="card-title">Credit cards</div><div class="balance-label">Add your cards on the Save tab (Cards, loans and savings) to see what you owe, when it's due, and spending vs payments each month.</div>`; return; }
+  const month = todayStr().slice(0, 7), today = todayStr();
+  cards.sort((x, y) => (x.a.due || '9').localeCompare(y.a.due || '9'));
+  let owe = 0, sp = 0, pd = 0;
+  const rows = cards.map(({ a, i }) => {
+    const v = Math.max(0, acctBal(a)), r = cardRec(a.name, month); owe += v; sp += r.spent; pd += r.paid;
+    const dd = a.due ? Math.round((new Date(a.due + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5) : null;
+    const due = dd == null ? 'no due date set' : dd < 0 ? `<span class="overdue">was due ${fmtDate(a.due)}</span>` : dd <= 5 ? `<span class="soon">due ${dd === 0 ? 'today' : 'in ' + dd + ' day' + (dd === 1 ? '' : 's')}</span>` : `due ${fmtDate(a.due)}`;
+    const gap = r.spent - r.paid;
+    return `<div class="item clickable" style="flex-wrap:wrap" onclick="openAcct(${i})"><div class="info"><div class="name">💳 ${esc(a.name)}</div><div class="meta">${due}</div></div><div class="amt" style="color:var(--red)">${money(v)}</div>
+      <div style="width:100%;font-size:13px;color:var(--muted);margin-top:4px">This month: spent ${money(r.spent)} · paid off ${money(r.paid)} · <span style="color:${gap > 0 ? 'var(--amber)' : 'var(--green)'}">${gap > 0 ? money(gap) + ' more spent than paid' : money(-gap) + ' more paid than spent'}</span></div></div>`;
+  }).join('');
+  const gap = sp - pd;
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title" style="margin:0">Credit cards</div><div style="font-weight:700;color:var(--red)">${money(owe)} owed</div></div><div class="list" style="margin-top:10px">${rows}</div>
+    <div class="balance-label" style="margin-top:10px">This month on all cards: spent ${money(sp)}, paid off ${money(pd)}. ${gap > 0.5 ? `${money(gap)} of this month's spending is still sitting on your cards, so it's counted in Spent so far but hasn't left your bank yet.` : 'Your card payments are keeping up with your card spending.'} Card payments are transfers, so they're never counted as spending twice.</div>`;
+}
+function renderAll() { applyCats(); setTimeout(renderCardsRec, 0); matchCache = new Map(bills.map(b => [b.id, findBillMatch(b)])); renderLimits(); renderAccts(); renderTrends(); renderJGoals(); renderSafe(); renderInsights(); renderSubs(); renderHabits(); renderWhatIf(); renderWish(); renderFilters(); renderDash(); renderMonths(); renderTx(); renderBills(); renderSave(); renderStand(); renderGoals(); }
 
 function txRow(t) {
   const el = document.createElement('div');
@@ -681,7 +953,10 @@ function balanceInfo() {
   const my = txs.filter(mine).filter(counts), a = getAnchor();
   const sum = (arr, ty) => arr.filter(t => t.type === ty).reduce((s, t) => s + t.amount, 0);
   if (!a) return { bal: sum(my, 'income') - sum(my, 'expense'), anchor: null };
-  const after = my.filter(t => t.date >= a.date && (!t.created_at || !a.ts || new Date(t.created_at).getTime() > a.ts));
+  // the bank balance only moves with your bank account: credit card purchases don't touch it until you pay the card,
+  // and card payments, transfers to savings and so on do leave it, so transfers count here
+  const credit = new Set(getAccts().filter(x => x.kind === 'card').map(x => x.name));
+  const after = txs.filter(mine).filter(t => !credit.has(t.card) && t.date >= a.date && (!t.created_at || !a.ts || new Date(t.created_at).getTime() > a.ts));
   return { bal: a.amount + sum(after, 'income') - sum(after, 'expense'), anchor: a };
 }
 function openBal() { const { bal } = balanceInfo(); $('bal-in').value = getAnchor() ? '' : ''; $('bal-clear').style.display = getAnchor() ? 'block' : 'none'; openM('bal-modal'); setTimeout(() => $('bal-in').focus(), 50); }
@@ -692,38 +967,92 @@ function saveBal() {
   closeM('bal-modal'); renderAll(); toast('Balance saved');
 }
 function clearBal() { try { localStorage.removeItem('ps_anchor'); } catch (e) {} closeM('bal-modal'); renderAll(); }
+// ---- Pay cycle ----
+function payCycle() { let amt = 0, freq = 'monthly', next = ''; try { amt = parseFloat(localStorage.getItem('ps_pay')) || 0; freq = localStorage.getItem('ps_payfreq') || 'monthly'; next = localStorage.getItem('ps_paynext') || ''; } catch (e) {} return { amt, freq, next }; }
+function payDates(first, last) { const c = payCycle(); return c.amt && c.next ? billDatesIn({ recur: c.freq, due_date: c.next }, first, last) : []; }
+function payExpectedIn(first, last) {
+  const c = payCycle(); if (!c.amt) return 0;
+  if (!c.next) return c.amt * ({ weekly: 52 / 12, fortnightly: 26 / 12 }[c.freq] || 1);
+  return payDates(first, last).length * c.amt;
+}
+function nextPayday() { const d = new Date(); return payDates(todayStr(), todayStr(new Date(d.getFullYear(), d.getMonth() + 2, d.getDate())))[0] || null; }
+function loadSetup() {
+  const c = payCycle(); $('pay').value = c.amt || ''; $('pay-freq').value = c.freq; $('pay-next').value = c.next;
+  try { $('goal').value = localStorage.getItem('ps_goal') || ''; } catch (e) {}
+  const np = nextPayday(), d = new Date(), first = todayStr(new Date(d.getFullYear(), d.getMonth(), 1)), last = todayStr(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+  $('setup-sub').textContent = c.amt ? `Expected pay this month: ${money(payExpectedIn(first, last))}${np ? '. Next payday ' + fmtDate(np) + '.' : '. Add a payday date to count pays per month exactly.'}` : 'Add your pay so Penny Sense can plan your month before the money lands.';
+}
+function saveSetup() {
+  try {
+    localStorage.setItem('ps_pay', $('pay').value); localStorage.setItem('ps_payfreq', $('pay-freq').value);
+    localStorage.setItem('ps_paynext', $('pay-next').value); localStorage.setItem('ps_goal', $('goal').value);
+  } catch (e) {}
+  loadSetup(); renderAll(); toast('Saved');
+}
+// your part of a bill: shared bills count half, bills your partner pays count nothing
+function myShare(b) { if (b.payer === 'shared') return .5; return (b.payer === 'me') === (b.created_by === me.id) ? 1 : 0; }
+// unpaid bill dates up to `last`, including anything overdue
+const BASE_CATS = { expense: [...CATS.expense], income: [...CATS.income] }, BASE_EMOJI = { ...EMOJI };
+function getCats() { try { const c = JSON.parse(localStorage.getItem('ps_cats')); if (Array.isArray(c)) return c; } catch (e) {} return []; }
+function applyCats() {
+  const extra = getCats();
+  ['expense', 'income'].forEach(t => {
+    const base = BASE_CATS[t].filter(c => c !== 'Transfer' && c !== 'Other'), add = extra.filter(c => c.t === t && !BASE_CATS[t].includes(c.n)).map(c => c.n);
+    CATS[t].length = 0; CATS[t].push(...base, ...add, 'Transfer', 'Other');
+  });
+  Object.keys(EMOJI).forEach(k => { if (!(k in BASE_EMOJI)) delete EMOJI[k]; });
+  extra.forEach(c => { if (!(c.n in BASE_EMOJI)) EMOJI[c.n] = c.e || '🏷️'; });
+  const box = $('cat-list'); if (box) box.innerHTML = extra.length ? extra.map((c, i) => `<span class="tag">${esc(c.e || '🏷️')} ${esc(c.n)} <button class="x" style="width:22px;height:22px;font-size:16px" onclick="delCat(${i})" aria-label="Remove ${esc(c.n)}">×</button></span>`).join('') : '<span class="balance-label">No custom categories yet.</span>';
+}
+function addCat() {
+  const n = $('c-name').value.trim().replace(/\s+/g, ' ').slice(0, 20), e = $('c-emoji').value.trim().slice(0, 4), t = $('c-type').value;
+  if (!n) { toast('Give the category a name.'); return; }
+  if (CATS[t].some(c => c.toLowerCase() === n.toLowerCase())) { toast('That category already exists.'); return; }
+  const c = getCats(); c.push({ n, e, t }); try { localStorage.setItem('ps_cats', JSON.stringify(c)); } catch (err) {}
+  $('c-name').value = ''; $('c-emoji').value = ''; renderAll(); toast('Category added');
+}
+function delCat(i) {
+  const c = getCats(), gone = c[i]; if (!gone || !confirm(`Remove “${gone.n}”? Transactions already in it keep the name.`)) return;
+  c.splice(i, 1); try { localStorage.setItem('ps_cats', JSON.stringify(c)); } catch (e) {} renderAll();
+}
+let matchCache = new Map();
+const looksPaid = o => o.ds === o.b.due_date && !!matchCache.get(o.b.id);
+function billsLeft(last, keepMatched) {
+  const out = [];
+  bills.forEach(b => {
+    if (b.recur === 'once') { if (!b.paid && b.due_date <= last) out.push({ b, ds: b.due_date }); return; }
+    billDatesIn(b, b.due_date, last).forEach(ds => out.push({ b, ds }));
+  });
+  return keepMatched ? out : out.filter(o => !looksPaid(o));
+}
+const shareSum = occ => occ.reduce((x, o) => x + o.b.amount * myShare(o.b), 0);
 function standNums() {
-  const { bal, anchor } = balanceInfo(), d = new Date();
-  const lim = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 30), limS = lim.getFullYear() + '-' + String(lim.getMonth() + 1).padStart(2, '0') + '-' + String(lim.getDate()).padStart(2, '0');
-  const due = bills.filter(b => !b.paid && b.payer !== 'partner' && b.due_date <= limS).reduce((s, b) => s + b.amount, 0);
-  const my = txs.filter(mine).filter(counts), cur = todayStr().slice(0, 7), per = {};
+  const { bal, anchor } = balanceInfo(), d = new Date(), today = todayStr(), cur = today.slice(0, 7);
+  const first = cur + '-01', last = todayStr(new Date(d.getFullYear(), d.getMonth() + 1, 0)), daysLeft = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
+  const my = txs.filter(mine).filter(counts), per = {};
   my.forEach(t => { const m = t.date.slice(0, 7); if (m >= cur) return; (per[m] = per[m] || { i: 0, o: 0 })[t.type === 'income' ? 'i' : 'o'] += t.amount; });
   let ms = Object.keys(per).sort().slice(-3);
   if (!ms.length) { const c = { i: 0, o: 0 }; my.filter(t => t.date.startsWith(cur)).forEach(t => c[t.type === 'income' ? 'i' : 'o'] += t.amount); per[cur] = c; ms = [cur]; }
-  const avgIn = ms.reduce((s, m) => s + per[m].i, 0) / ms.length, avgOut = ms.reduce((s, m) => s + per[m].o, 0) / ms.length;
+  const avgIn = ms.reduce((x, m) => x + per[m].i, 0) / ms.length, avgOut = ms.reduce((x, m) => x + per[m].o, 0) / ms.length;
   const cm = my.filter(t => t.date.startsWith(cur)), mIn = cm.filter(t => t.type === 'income').reduce((x, t) => x + t.amount, 0), mOut = cm.filter(t => t.type === 'expense').reduce((x, t) => x + t.amount, 0);
-  const eom = new Date(d.getFullYear(), d.getMonth() + 1, 0), eomS = cur + '-' + String(eom.getDate()).padStart(2, '0');
-  const mDue = bills.filter(b => !b.paid && b.payer !== 'partner' && b.due_date <= eomS).reduce((x, b) => x + b.amount, 0);
-  let goal = 0, pay = 0; try { goal = parseFloat(localStorage.getItem('ps_goal')) || 0; pay = parseFloat(localStorage.getItem('ps_pay')) || 0; } catch (e) {}
-  const base = Math.max(pay, mIn), pending = base - mIn;
-  return { bal, anchor, due, free: bal - due, pay, base, pending, endBal: bal + pending - mDue, avgIn, avgOut, kept: avgIn - avgOut, months: ms.length, mIn, mOut, mDue, mFree: base - mOut - mDue, goal };
+  const mDue = shareSum(billsLeft(last));
+  const lim = todayStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 30)), due = shareSum(billsLeft(lim));
+  let goal = 0; try { goal = parseFloat(localStorage.getItem('ps_goal')) || 0; } catch (e) {}
+  const payExp = payExpectedIn(first, last), base = Math.max(payExp, mIn), pending = base - mIn;
+  const np = nextPayday(), dueBeforePay = np ? shareSum(billsLeft(todayStr(new Date(new Date(np + 'T00:00:00').getTime() - 864e5 / 2)))) : null;
+  const mFree = base - mOut - mDue;
+  return { bal, anchor, due, free: bal - due, pay: payExp, payExp, base, pending, endBal: bal + pending - mDue, avgIn, avgOut, kept: avgIn - avgOut, months: ms.length, mIn, mOut, mDue, mFree, goal, left: mFree - goal, daysLeft, np, dueBeforePay };
 }
 const neg = n => (n < 0 ? '−' : '') + money(n);
 function renderStand() {
   const st = standNums(), row = (a, b, c, bold) => `<div class="meter-label" style="margin:6px 0"><span${bold ? ' style="font-weight:600;color:var(--text)"' : ''}>${a}</span><span style="font-weight:600;${c ? 'color:' + c : ''}">${b}</span></div>`;
-  const pct = st.base > 0 ? Math.max(0, Math.min(100, Math.round(st.mFree / st.base * 100))) : 0, after = st.mFree - st.goal;
-  $('stand').innerHTML = row('Money in this month', money(st.mIn), 'var(--green)') + (st.pending > 0.005 ? row('Expected pay still to come', '+' + money(st.pending), 'var(--green)') : '') +
-    row('Money out so far', money(st.mOut), 'var(--red)') + row('Bills still to pay', '−' + money(st.mDue), 'var(--amber)') +
-    row('Free after bills', neg(st.mFree), st.mFree < 0 ? 'var(--red)' : 'var(--green)', true) +
-    `<div class="meter-bar" style="margin:4px 0 2px"><div class="meter-fill" style="width:${pct}%;background:${st.mFree < 0 ? 'var(--red)' : 'var(--green)'}"></div></div>
-     <div class="balance-label" style="margin:0 0 10px">${st.base > 0 ? (st.mFree < 0 ? 'Bills and spending are past this month’s pay' : pct + '% of this month’s pay is still free') : 'Log this month’s pay, or set your expected pay below, to see how much is free'}</div>` +
-    (st.goal > 0 ? row('Set aside for savings', '−' + money(st.goal), 'var(--amber)') + row('Left after savings', neg(after), after < 0 ? 'var(--red)' : 'var(--green)', true)
-      : '<div class="balance-label">Set a monthly savings goal below to see what’s left after saving.</div>') +
-    `<div class="balance-label" style="margin:14px 0 4px">For reference: what’s in the bank</div>` +
-    row(st.anchor ? 'In the bank now (estimate)' : 'Logged balance now', neg(st.bal)) + row('At month end, after pay and bills', neg(st.endBal), st.endBal < 0 ? 'var(--red)' : 'var(--green)', true) +
+  $('stand').innerHTML = `<div class="balance-label" style="margin-bottom:4px">What’s in the bank</div>` +
+    row(st.anchor ? 'Now (estimate)' : 'Logged balance now', neg(st.bal)) +
+    row('Bills due in the next 30 days (your share)', '−' + money(st.due), 'var(--amber)') +
+    row('At month end, after pay and bills', neg(st.endBal), st.endBal < 0 ? 'var(--red)' : 'var(--green)', true) +
     `<div class="balance-label" style="margin:14px 0 4px">A typical month${st.months > 1 ? ' (last ' + st.months + ')' : ''}</div>` +
     row('Money in', money(st.avgIn), 'var(--green)') + row('Money out', money(st.avgOut), 'var(--red)') + row('Kept', neg(st.kept), st.kept < 0 ? 'var(--red)' : 'var(--green)') +
-    (st.anchor ? '' : '<div class="balance-label" style="margin-top:10px">Set your real bank balance on the Overview tab so the bank figures match your bank.</div>');
+    (st.anchor ? '' : '<div class="balance-label" style="margin-top:10px">Set your real bank balance on the Overview tab so these match your bank.</div>');
 }
 // ---- Savings goals, paid for from the free balance in the order listed ----
 function getGoals() { try { const g = JSON.parse(localStorage.getItem('ps_goals')); if (Array.isArray(g)) return g; } catch (e) {} return []; }
@@ -744,28 +1073,30 @@ function renderGoals() {
       <div class="balance-label">${eta}</div><button class="x" style="position:absolute;right:0;top:0" onclick="delGoal(${i})" aria-label="Remove goal">×</button></div>`;
   }).join('') : '<div class="balance-label">Add something to save for. Penny Sense uses what’s left each month after bills and your savings goal.</div>';
 }
+function upcomingOccs(days) {
+  const now = new Date(), today = todayStr(), end = todayStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
+  return billsLeft(end, true).map(o => ({ ...o, state: o.ds < today ? 'overdue' : 'due' })).sort((x, y) => x.ds.localeCompare(y.ds));
+}
 function renderDash() {
-  const my = txs.filter(mine).filter(counts);
-  const sum = (arr, type) => arr.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
   const { bal, anchor } = balanceInfo();
-  $('bal-title').textContent = anchor ? 'Bank balance (only you can see this)' : 'Your balance (only you can see this)';
-  $('bal-sub').textContent = anchor ? `Set to your real balance on ${fmtDate(anchor.date)}, then adjusted by everything you've logged since.` : 'All income minus all spending you\'ve logged. Set your real bank balance to make this match your bank.';
+  $('bal-title').textContent = anchor ? 'In the bank' : 'Logged balance';
+  $('bal-sub').textContent = anchor ? `Only you can see this. Set from your bank on ${fmtDate(anchor.date)}, then kept up to date from what you log.` : 'Only you can see this. All income minus spending you’ve logged. Set your real balance to match your bank.';
   $('bal-btn').textContent = anchor ? 'Update to my real balance' : 'Set my bank balance';
   $('bal').textContent = (bal < 0 ? '−' : '') + money(bal);
   $('bal').style.color = bal < 0 ? 'var(--red)' : 'var(--text)';
-  const month = todayStr().slice(0,7);
-  const myM = my.filter(t => t.date.startsWith(month));
-  $('m-in').textContent = money(sum(myM, 'income'));
-  $('m-out').textContent = money(sum(myM, 'expense'));
+  const month = todayStr().slice(0, 7);
   const sh = txs.filter(t => counts(t) && t.shared && t.type === 'expense' && t.date.startsWith(month));
-  const mineSh = sh.filter(mine).reduce((s, t) => s + t.amount, 0);
-  const theirs = sh.filter(t => !mine(t)).reduce((s, t) => s + t.amount, 0);
+  const mineSh = sh.filter(mine).reduce((x, t) => x + t.amount, 0), theirs = sh.filter(t => !mine(t)).reduce((x, t) => x + t.amount, 0);
   $('sh-total').textContent = money(mineSh + theirs);
-  const owe = (mineSh - theirs) / 2;
-  $('sh-split').textContent = `You ${money(mineSh)} · ${partnerName()} ${money(theirs)}` + (Math.abs(owe) < 0.5 ? ' · all even' : owe > 0 ? ` · ${partnerName()} owes you ${money(owe)}` : ` · you owe ${partnerName()} ${money(-owe)}`);
+  const owe = oweNow();
+  $('sh-split').textContent = `This month: you ${money(mineSh)} · ${partnerName()} ${money(theirs)}`;
+  $('sh-owe').innerHTML = Math.abs(owe) < 0.5 ? '<div class="balance-label">Overall you’re even on shared spending.</div>'
+    : `<div class="meter-label" style="margin:0"><span>${owe > 0 ? esc(partnerName()) + ' owes you' : 'You owe ' + esc(partnerName())}</span><span style="font-weight:600;color:var(--text)">${money(Math.abs(owe))}</span></div><button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="settleUp()">Settle up</button>`;
   fill('recent', txs.slice(0, 5), txRow, 'Nothing logged yet. Tap + Add to log your pay or a purchase.');
-  const up = bills.filter(b => !b.paid).slice(0, 3);
-  fill('upcoming', up, billRow, 'No bills coming up.');
+  const up = $('upcoming'); up.innerHTML = '';
+  const occ = upcomingOccs(7);
+  if (occ.length) occ.forEach(o => up.appendChild(occRow(o))); else up.innerHTML = '<div class="empty">No bills in the next 7 days.</div>';
+  renderQuick(); renderReview(); renderPayday();
 }
 
 function renderMonths() {
@@ -804,6 +1135,7 @@ function renderTx() {
     $('f-sum').textContent = `${list.length} found across all months · out ${money(out)}${inn ? ' · in ' + money(inn) : ''}`;
   } else $('f-sum').textContent = '';
   fill('tx-list', list.slice(0, 400), txRow, any ? 'Nothing matches that search.' : 'Nothing logged this month.');
+  renderWhere();
 }
 
 function dueInfo(b) {
@@ -845,14 +1177,14 @@ function monthOccs(first, last) {
 }
 function occRow(o) {
   const { b, ds, state } = o, today = todayStr(), days = Math.round((new Date(ds + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5);
-  const [cls, txt] = state === 'paid' ? ['', 'Paid'] : state === 'overdue' ? ['overdue', `Overdue by ${-days} day${days === -1 ? '' : 's'}`] : days === 0 ? ['soon', 'Due today'] : days === 1 ? ['soon', 'Due tomorrow'] : days <= 7 ? ['soon', `Due in ${days} days`] : ['', 'Coming up'];
+  const [cls, txt] = state === 'paid' ? ['', 'Paid'] : state !== 'paid' && looksPaid(o) ? ['', 'Looks paid · tap to confirm'] : state === 'overdue' ? ['overdue', `Overdue by ${-days} day${days === -1 ? '' : 's'}`] : days === 0 ? ['soon', 'Due today'] : days === 1 ? ['soon', 'Due tomorrow'] : days <= 7 ? ['soon', `Due in ${days} days`] : ['', 'Coming up'];
   const d = new Date(ds + 'T00:00:00'), el = document.createElement('div');
   const canPay = b.recur === 'once' || ds === b.due_date;
   el.className = 'item' + (canPay ? ' clickable' : ''); if (state === 'paid') el.style.opacity = .55;
   el.innerHTML = `<div style="width:40px;text-align:center;flex:none"><div class="meta" style="font-size:11px">${d.toLocaleString('en-AU', { weekday: 'short' })}</div><div style="font-size:18px;font-weight:600">${d.getDate()}</div></div>
     <div class="info"><div class="name">${esc(b.name)}${b.recur !== 'once' ? ' <span class="meta">↻ ' + esc(b.recur) + '</span>' : ''}</div>
     <div class="meta ${cls}">${txt} · ${esc(payerText(b))}</div></div><div class="amt" style="color:var(--red)">${money(b.amount)}</div>`;
-  if (canPay) el.onclick = () => payBill(b);
+  el.classList.add('clickable'); el.onclick = () => openBillSheet(b);
   const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Delete bill');
   x.onclick = e => { e.stopPropagation(); delBill(b); }; el.appendChild(x);
   return el;
@@ -872,12 +1204,15 @@ function billDatesIn(b, first, last) {
 }
 function renderTally(first, last, occs) {
   const d0 = new Date(first + 'T00:00:00'), label = d0.toLocaleString('en-AU', { month: 'long' });
-  const by = p => occs.filter(o => o.b.payer === p).reduce((s, o) => s + o.b.amount, 0), total = occs.reduce((s, o) => s + o.b.amount, 0);
-  const me_ = by('me'), sh = by('shared'), pa = by('partner'), left = occs.filter(o => o.state !== 'paid').reduce((s, o) => s + o.b.amount, 0);
+  const total = occs.reduce((x, o) => x + o.b.amount, 0), left = occs.filter(o => o.state !== 'paid' && !looksPaid(o)).reduce((x, o) => x + o.b.amount, 0);
+  const grp = f => occs.filter(o => f(myShare(o.b))).reduce((x, o) => x + o.b.amount, 0);
+  const own = grp(v => v === 1), sh = grp(v => v === .5), pa = grp(v => v === 0), yours = own + sh / 2;
+  const yoursLeft = occs.filter(o => o.state !== 'paid' && !looksPaid(o)).reduce((x, o) => x + o.b.amount * myShare(o.b), 0);
   const row = (a, v, c) => `<div class="meter-label" style="margin:6px 0"><span>${a}</span><span style="font-weight:600;${c ? 'color:' + c : ''}">${v}</span></div>`;
   $('bill-tally').innerHTML = `<div class="card-title">Bills for ${label}</div><div class="balance-amount" style="font-size:30px">${money(total)}</div>
-    <div class="balance-label">${occs.length} bill${occs.length === 1 ? '' : 's'} between ${fmtDate(first)} and ${fmtDate(last)}</div>
-    <div style="margin-top:12px">${row('Still to pay', money(left), 'var(--amber)')}${row('Already paid', money(total - left), 'var(--green)')}${row('Your own bills', money(me_))}${row('Shared bills', money(sh))}${row(partnerName() + '’s bills', money(pa))}${row('Your share (shared bills halved)', money(me_ + sh / 2))}</div>`;
+    <div class="balance-label">${occs.length} bill${occs.length === 1 ? '' : 's'} between ${fmtDate(first)} and ${fmtDate(last)}, both of you</div>
+    <div style="margin-top:12px">${row('Your share', money(yours), 'var(--text)')}${row('Your share still to pay', money(yoursLeft), 'var(--amber)')}${row('Still to pay, all bills', money(left))}
+    <div class="balance-label" style="margin:10px 0 2px">Made up of</div>${row('Bills you pay', money(own))}${row('Shared bills (you pay half)', money(sh))}${row(partnerName() + ' pays', money(pa))}</div>`;
 }
 function renderBills() {
   const now = new Date(), today = todayStr();
@@ -891,6 +1226,8 @@ function renderBills() {
   const ub = $('bill-up'); ub.innerHTML = '<div class="card-title">Coming up in the next 7 days</div><div class="list" id="bill-up-list"></div>';
   const ul = $('bill-up-list');
   if (up.length) up.forEach(o => ul.appendChild(occRow(o))); else ul.innerHTML = '<div class="balance-label">Nothing due in the next 7 days.</div>';
+  const od = up.filter(o => o.state === 'overdue' && !looksPaid(o));
+  if (od.length) ub.insertAdjacentHTML('beforeend', `<div class="balance-label" style="margin-top:10px">Already paid ${od.length === 1 ? 'the overdue bill' : 'these overdue bills'}? Tap ${od.length === 1 ? 'it' : 'one'} to mark it paid${od.length > 1 ? ', or' : '.'}</div>${od.length > 1 ? '<button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="markOverdue()">Mark all overdue as paid</button>' : ''}`);
   // month tabs: two back, this month, three ahead
   const tabs = $('bill-months'); tabs.innerHTML = '';
   for (let i = -2; i <= 3; i++) {
@@ -898,6 +1235,7 @@ function renderBills() {
     btn.className = 'month-btn' + (i === billOff ? ' active' : ''); btn.textContent = d.toLocaleString('en-AU', { month: 'short' }) + (d.getFullYear() === now.getFullYear() ? '' : ' ’' + String(d.getFullYear()).slice(2));
     btn.onclick = () => { billOff = i; renderBills(); }; tabs.appendChild(btn);
   }
+  renderMatches(); renderBigBills();
   const sd = new Date(now.getFullYear(), now.getMonth() + billOff, 1), first = todayStr(sd), last = todayStr(new Date(sd.getFullYear(), sd.getMonth() + 1, 0));
   const occs = monthOccs(first, last);
   renderTally(first, last, occs);
@@ -906,41 +1244,333 @@ function renderBills() {
 }
 
 function renderSave() {
-  const month = todayStr().slice(0,7);
-  const my = txs.filter(t => mine(t) && counts(t) && t.date.startsWith(month));
-  const inc = my.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-  const exp = my.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-  const kept = inc - exp, pct = inc > 0 ? Math.round(exp / inc * 100) : 0;
-  $('sv-amt').textContent = (kept < 0 ? '−' : '') + money(kept);
-  $('sv-amt').style.color = kept < 0 ? 'var(--red)' : 'var(--green)';
-  $('sv-pct').textContent = inc > 0 ? `${pct}% of income` : '';
-  $('sv-bar').style.width = Math.min(100, pct) + '%';
-  $('sv-bar').style.background = pct > 90 ? 'var(--red)' : pct > 70 ? 'var(--amber)' : 'var(--green)';
-
-  const tips = [];
-  const cat = {};
-  my.filter(t => t.type === 'expense').forEach(t => cat[t.category] = (cat[t.category] || 0) + t.amount);
-  const top = Object.entries(cat).sort((a, b) => b[1] - a[1]);
-  let goal = 0; try { goal = parseFloat(localStorage.getItem('ps_goal')) || 0; } catch (e) {}
-  const dayOfMonth = new Date().getDate(), daysIn = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
-
-  if (!inc) tips.push(['Log your pay first', 'Add your income for this month so Penny Sense can work out how much you’re keeping.']);
-  else {
-    if (pct > 90) tips.push(['Nearly everything is going out', `You’ve spent ${pct}% of this month’s income. Check the categories below for something to pause.`]);
-    else if (pct < 60 && dayOfMonth > 20) tips.push(['On track', `You’re keeping ${100 - pct}% of your income with ${daysIn - dayOfMonth} days left. Consider moving some into savings now, before it gets spent.`]);
-    if (goal > 0) {
-      if (kept >= goal) tips.push(['Goal reached', `You’ve kept ${money(kept)}, past your ${money(goal)} goal.`]);
-      else { const left = daysIn - dayOfMonth + 1; tips.push(['Goal check', `To hit ${money(goal)}, keep spending under ${money(Math.max(0, (inc - goal - exp)) / left)} a day for the rest of the month.`]); }
-    }
-  }
+  const st = standNums(), cat = catSpend(todayStr().slice(0, 7)), top = Object.entries(cat).sort((a, b) => b[1] - a[1]), tips = [];
+  if (st.base <= 0) tips.push(['Add your pay', 'Fill in Your month setup at the top so Penny Sense can plan the month before your pay lands.']);
+  else if (st.left < 0) tips.push(['Over plan this month', `Bills, spending and saving add up to ${money(-st.left)} more than this month’s pay. Look at the biggest category below, or lower this month’s saving.`]);
   if (top[0]) tips.push([`Biggest category: ${top[0][0]}`, `${money(top[0][1])} so far this month. Trimming it by a fifth would save about ${money(top[0][1] * 0.2)}.`]);
   if ((cat.Dining || 0) > 200) tips.push(['Eating out', `${money(cat.Dining)} on dining. Swapping two meals out a week for home cooking usually saves $100+ a month.`]);
   if ((cat.Subscriptions || 0) > 40) tips.push(['Subscriptions', `${money(cat.Subscriptions)} this month. Cancel any you haven’t opened in the last few weeks.`]);
-  const upcoming = bills.filter(b => !b.paid && b.due_date.startsWith(month)).reduce((s, b) => s + b.amount, 0);
-  if (upcoming) tips.push(['Bills still to come', `${money(upcoming)} in unpaid bills due this month. Set that aside before spending on extras.`]);
   if (!tips.length) tips.push(['Keep logging', 'Tips get sharper as more of your spending is logged.']);
   $('tips').innerHTML = tips.map(([a, b]) => `<div class="tip"><div class="tip-title">${esc(a)}</div><div class="tip-body">${esc(b)}</div></div>`).join('');
 }
+
+// ---- Bank file (CSV) import, shown in the same review list as screenshots ----
+function parseCsv(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x));
+}
+const CSV_MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+function csvIso(y, m, d) { if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null; return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+function csvDate(v) {
+  v = String(v || '').trim(); let m; const yr = y => +y < 100 ? 2000 + +y : +y;
+  if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return csvIso(+m[1], +m[2], +m[3]);
+  if ((m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/))) return csvIso(yr(m[3]), +m[2], +m[1]);
+  if ((m = v.match(/^(\d{1,2})[ -]([A-Za-z]{3,9})[ -](\d{2,4})\b/))) { const mo = CSV_MON[m[2].slice(0, 3).toLowerCase()]; if (mo) return csvIso(yr(m[3]), mo, +m[1]); }
+  return null;
+}
+function csvNum(v) {
+  const t = String(v ?? '').trim().replace(/\s+/g, '');
+  if (!t || csvDate(t) || !/^[-+(]?(?:aud)?\$?-?[\d,]*\.?\d+\)?(?:cr|dr|-)?$/i.test(t)) return null;
+  const n = parseFloat(t.replace(/[^0-9.]/g, '')); if (isNaN(n)) return null;
+  return /^\(|^-|^\$-|^aud-|-$|dr$/i.test(t) ? -n : n;
+}
+function csvToItems(text) {
+  const rows = parseCsv(text); if (!rows.length) throw new Error('the file is empty');
+  const w = Math.max(...rows.map(r => r.length));
+  let head = null, data = rows;
+  if (!rows[0].some(c => csvDate(c))) { head = rows[0].map(h => h.toLowerCase()); data = rows.slice(1); }
+  const col = re => head ? head.findIndex(h => re.test(h)) : -1, sample = data.slice(0, 60);
+  const frac = (i, fn) => { const f = sample.filter(r => r[i]); return f.length ? f.filter(r => fn(r[i])).length / f.length : 0; };
+  let dI = col(/date/); if (dI < 0 || frac(dI, csvDate) < .8) { dI = -1; for (let i = 0; i < w; i++) if (frac(i, csvDate) > .8) { dI = i; break; } }
+  if (dI < 0) throw new Error('couldn’t find a date column');
+  const debI = col(/debit|withdraw|money out|paid out/), crI = col(/credit|deposit|money in|paid in/), pair = debI >= 0 && crI >= 0 && debI !== crI;
+  let aI = pair ? -1 : col(/amount|value|total/);
+  if (!pair && aI < 0) { for (let i = 0; i < w; i++) if (i !== dI && !(head && /balance/.test(head[i])) && frac(i, v => csvNum(v) !== null) > .9) { aI = i; break; } }
+  if (!pair && aI < 0) throw new Error('couldn’t find an amount column');
+  let tI = col(/descr|narrat|details|merchant|payee|particular|memo|transaction$/);
+  if (tI < 0) { let best = -1, bl = 0; for (let i = 0; i < w; i++) { if (i === dI || i === aI) continue; const l = sample.reduce((x, r) => x + (r[i] && /[a-z]{2,}/i.test(r[i]) ? r[i].length : 0), 0); if (l > bl) { bl = l; best = i; } } tI = best; }
+  const raw = [];
+  data.forEach(r => {
+    const date = csvDate(r[dI]); if (!date) return;
+    let amt = null;
+    if (pair) { const d = csvNum(r[debI]), c = csvNum(r[crI]); if (d) amt = -Math.abs(d); else if (c) amt = Math.abs(c); }
+    else amt = csvNum(r[aI]);
+    if (!amt) return;
+    raw.push({ date, amt, description: (tI >= 0 ? r[tI] : '').replace(/\s+/g, ' ').slice(0, 120) || 'Transaction' });
+  });
+  if (!raw.length) throw new Error('no transactions found');
+  // the most common sign is spending: banks show it as minus, credit cards as plus
+  const outSign = pair ? -1 : (raw.filter(x => x.amt < 0).length >= raw.filter(x => x.amt > 0).length ? -1 : 1);
+  const XFER = /payment received|payment.{0,12}thank|thank you|credit card|card payment|american express|^amex\b/i;
+  const items = raw.map(x => { const income = Math.sign(x.amt) !== outSign; const category = XFER.test(x.description) ? 'Transfer' : guessCat(x.description, income); return { description: x.description, amount: Math.abs(x.amt), date: x.date, type: income ? 'income' : 'expense', category }; })
+    .sort((a, b) => b.date.localeCompare(a.date));
+  return { items, note: outSign > 0 ? 'Plus amounts are treated as money out, like a credit card statement.' : 'Minus amounts are treated as money out.' };
+}
+$('csv').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const { items, note } = csvToItems(await f.text());
+    ocrItems = items; ocrNote = `Read ${items.length} transaction${items.length === 1 ? '' : 's'} from ${f.name}. ${note} Wrong way round? Tap Swap. Anything already logged is unticked.`;
+  } catch (err) { ocrItems = []; ocrNote = `Couldn’t read that file (${err.message}). In your internet banking, look for Export or Download transactions and choose CSV.`; }
+  showOcr();
+};
+function flipOcr() {
+  syncOcr();
+  ocrItems.forEach(t => { if (t.blank) return; t.type = t.type === 'income' ? 'expense' : 'income'; if (t.category === t.origCat && t.category !== 'Transfer') { t.category = guessCat(t.description, t.type === 'income'); t.origCat = t.category; } });
+  renderOcr();
+}
+// ---- Payday check ----
+function shiftDate(ds, n) { const [y, m, d] = ds.split('-').map(Number); return todayStr(new Date(y, m - 1, d + n)); }
+function renderPayday() {
+  const box = $('payday'), c = payCycle(), today = todayStr(); box.style.display = 'none';
+  if (!c.amt || !c.next) return;
+  const ds = payDates(shiftDate(today, -10), today).pop(); if (!ds) return;
+  let snooze = ''; try { snooze = localStorage.getItem('ps_paysnooze') || ''; } catch (e) {}
+  if (snooze === ds + '|' + today) return;
+  const lo = shiftDate(ds, -3), hi = shiftDate(ds, 4);
+  if (txs.some(t => mine(t) && t.type === 'income' && t.date >= lo && t.date <= hi && t.amount >= c.amt * .5)) return;
+  box.style.display = '';
+  box.innerHTML = `<div class="card-title">💰 Payday ${ds === today ? 'today' : fmtDate(ds)}</div><div style="font-size:15px;margin:4px 0 12px">Has your ${money(c.amt)} pay landed?</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="payLanded('${ds}')">Yes, add it</button><button class="btn btn-secondary btn-sm" onclick="payOther('${ds}')">Different amount</button><button class="btn btn-secondary btn-sm" onclick="paySnooze('${ds}')">Not yet</button></div>`;
+}
+async function payLanded(ds) {
+  const r = await sb.from('transactions').insert({ type: 'income', description: 'Pay', amount: payCycle().amt, category: 'Pay', date: ds, shared: false }).select('id');
+  if (r.error) { toast('Couldn’t add: ' + r.error.message); return; }
+  loadAll(); toastUndo('Pay added', async () => { if (r.data && r.data[0]) await sb.from('transactions').delete().eq('id', r.data[0].id); loadAll(); });
+}
+function payOther(ds) { openTx(); setSeg('tx-type', 't', 'income'); buildCats('income', 'Pay'); $('tx-desc').value = 'Pay'; $('tx-date').value = ds; setTimeout(() => $('tx-amt').focus(), 80); }
+function paySnooze(ds) { try { localStorage.setItem('ps_paysnooze', ds + '|' + todayStr()); } catch (e) {} renderPayday(); }
+// ---- Split one transaction across categories ----
+function addSplit() {
+  const row = document.createElement('div'); row.className = 'split-row'; row.style.cssText = 'display:flex;gap:6px;margin-top:8px;align-items:center';
+  row.innerHTML = `<select class="sp-cat" style="flex:2;min-width:0" aria-label="Category for this part">${CATS[getSeg('tx-type', 't')].map(c => `<option>${esc(c)}</option>`).join('')}</select><input class="sp-amt" type="number" inputmode="decimal" step="0.01" placeholder="$" aria-label="Amount for this part" style="flex:1;min-width:0"><button type="button" class="x" aria-label="Remove part">×</button>`;
+  row.querySelector('.sp-amt').oninput = splitSum; row.querySelector('.x').onclick = () => { row.remove(); splitSum(); };
+  $('split-rows').appendChild(row); splitSum(); row.querySelector('.sp-amt').focus();
+}
+function splitParts() { return [...$('split-rows').querySelectorAll('.split-row')].map(r => ({ category: r.querySelector('.sp-cat').value, amount: Math.round((parseFloat(r.querySelector('.sp-amt').value) || 0) * 100) / 100 })).filter(p => p.amount > 0); }
+function splitSum() {
+  const total = parseFloat($('tx-amt').value) || 0, parts = splitParts(), used = parts.reduce((x, p) => x + p.amount, 0), n = $('split-rows').children.length;
+  $('split-btn').textContent = n ? '+ Another part' : 'Split into categories';
+  $('split-sum').textContent = !n ? '' : used >= total ? 'The parts add up to more than the total.' : `${money(total - used)} stays in the category picked above. Each part is saved as its own transaction.`;
+}
+$('tx-amt').addEventListener('input', () => { if ($('split-rows').children.length) splitSum(); });
+// ---- Big bills: what to put aside each month ----
+function renderBigBills() {
+  const box = $('bigbills'), now = new Date(), later = todayStr(new Date(now.getFullYear(), now.getMonth() + 1, now.getDate()));
+  const list = bills.filter(b => myShare(b) > 0 && (b.recur === 'quarterly' || b.recur === 'yearly' || (b.recur === 'once' && !b.paid && b.due_date > later)));
+  if (!list.length) { box.style.display = 'none'; return; }
+  let total = 0;
+  const rows = list.map(b => { const share = b.amount * myShare(b), months = Math.max(1, Math.ceil((new Date(b.due_date + 'T00:00:00') - now) / (864e5 * 30.44))), per = share / months; total += per; return { b, share, months, per }; }).sort((x, y) => x.b.due_date.localeCompare(y.b.due_date));
+  box.style.display = '';
+  box.innerHTML = `<div class="card-title">Big bills ahead</div><div class="balance-amount" style="font-size:26px">${money(total)} a month</div>
+    <div class="balance-label" style="margin-bottom:10px">Put this aside each month and your quarterly, yearly and one-off bills are covered when they land. Add it to your monthly saving on the Save tab.</div>` +
+    rows.map(r => `<div class="meter-label" style="margin:6px 0"><span>${esc(r.b.name)} <span class="meta">${money(r.share)} due ${fmtDate(r.b.due_date)}</span></span><span style="font-weight:600">${money(r.per)}/mo</span></div>`).join('');
+}
+// ---- Cards, loans, savings and net worth ----
+function getAccts() { try { const a = JSON.parse(localStorage.getItem('ps_accts')); if (Array.isArray(a)) return a; } catch (e) {} return []; }
+function putAccts(a) { try { localStorage.setItem('ps_accts', JSON.stringify(a)); } catch (e) {} }
+function acctBal(a) {
+  if (a.kind !== 'card') return a.bal;
+  let v = a.bal;
+  txs.filter(mine).forEach(t => { if (t.card !== a.name || t.date < a.set || (t.created_at && a.ts && new Date(t.created_at).getTime() <= a.ts)) return; v += t.type === 'expense' ? t.amount : -t.amount; });
+  return v;
+}
+function payoff(bal, rate, pay) {
+  const r = (rate || 0) / 1200; let m = 0, int = 0;
+  if (!(pay > 0) || bal <= 0) return null; if (r && pay <= bal * r) return { never: true };
+  while (bal > 0.005 && m < 600) { const i = bal * r; int += i; bal = bal + i - pay; m++; }
+  return { months: m, interest: int };
+}
+const monthsTxt = n => n >= 24 ? `${Math.floor(n / 12)} years${n % 12 ? ' ' + (n % 12) + ' months' : ''}` : `${n} month${n === 1 ? '' : 's'}`;
+function renderAccts() {
+  const box = $('accts'), list = getAccts(), { bal } = balanceInfo(), today = todayStr(); let own = 0, owe = 0;
+  const html = list.map((a, i) => {
+    const v = acctBal(a), debt = a.kind === 'card' || a.kind === 'loan'; if (debt) owe += Math.max(0, v); else own += v;
+    let sub = '';
+    if (a.kind === 'card') {
+      const dd = a.due ? Math.round((new Date(a.due + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5) : null;
+      sub = [a.limit ? `${Math.round(Math.max(0, v) / a.limit * 100)}% of ${money(a.limit)} limit` : '', dd == null ? '' : dd < 0 ? '<span class="overdue">statement overdue</span>' : dd <= 5 ? `<span class="soon">statement due ${dd === 0 ? 'today' : 'in ' + dd + ' day' + (dd === 1 ? '' : 's')}</span>` : `statement due ${fmtDate(a.due)}`].filter(Boolean).join(' · ');
+    }
+    let plan = '';
+    if (debt && a.pay > 0 && v > 0) {
+      const p = payoff(v, a.rate, a.pay), p2 = payoff(v, a.rate, a.pay + 50);
+      plan = p.never ? `<div class="balance-label" style="color:var(--red)">At ${money(a.pay)} a month this never gets paid off, because the interest is more than the repayment.</div>`
+        : `<div class="balance-label">At ${money(a.pay)} a month: paid off in ${monthsTxt(p.months)}${a.rate ? `, about ${money(p.interest)} interest` : ''}.${p2 && !p2.never && p2.months < p.months ? ` $50 more a month: ${monthsTxt(p.months - p2.months)} sooner${a.rate ? ', ' + money(p.interest - p2.interest) + ' less interest' : ''}.` : ''}</div>`;
+    }
+    const icon = { card: '💳', loan: '🏦', saving: '🐷', super: '🌱' }[a.kind] || '💼';
+    return `<div class="item clickable" style="flex-wrap:wrap" onclick="openAcct(${i})"><div class="info"><div class="name">${icon} ${esc(a.name)}</div>${sub ? `<div class="meta">${sub}</div>` : ''}</div><div class="amt" style="color:${debt ? 'var(--red)' : 'var(--green)'}">${debt && v > 0 ? '−' : ''}${money(Math.abs(v))}</div>${plan ? `<div style="width:100%">${plan}</div>` : ''}</div>`;
+  }).join('');
+  const net = bal + own - owe;
+  box.innerHTML = list.length ? `<div class="list">${html}</div><div style="border-top:1px solid var(--border);margin-top:12px;padding-top:6px"><div class="meter-label" style="margin:6px 0"><span style="font-weight:600;color:var(--text)">Net worth</span><span style="font-weight:600;color:${net < 0 ? 'var(--red)' : 'var(--green)'}">${neg(net)}</span></div><div class="balance-label">Bank ${neg(bal)} + savings and super ${money(own)} − cards and loans ${money(owe)}</div></div>`
+    : '<div class="balance-label">Add your credit cards and loans to track what you owe, statement due dates and payoff dates. Add savings and super to see your net worth.</div>';
+}
+let acctIdx = -1;
+function acctKind() {
+  const k = $('a-kind').value, debt = k === 'card' || k === 'loan';
+  document.querySelectorAll('.a-card').forEach(e => e.style.display = k === 'card' ? '' : 'none');
+  document.querySelectorAll('.a-debt').forEach(e => e.style.display = debt ? '' : 'none');
+  $('a-bal-l').textContent = debt ? 'Balance owing now ($)' : 'Balance now ($)';
+}
+function openAcct(i = -1) {
+  acctIdx = i; const a = i >= 0 ? getAccts()[i] : null;
+  $('acct-title').textContent = a ? a.name : 'Add a card, loan or account';
+  $('a-kind').value = a ? a.kind : 'card'; $('a-name').value = a ? a.name : ''; $('a-bal').value = a ? Math.round(acctBal(a) * 100) / 100 : '';
+  $('a-limit').value = a?.limit || ''; $('a-due').value = a?.due || ''; $('a-rate').value = a?.rate || ''; $('a-pay').value = a?.pay || '';
+  $('a-cards').innerHTML = cardList().map(c => `<option value="${esc(c)}">`).join('');
+  $('a-del').style.display = a ? 'block' : 'none'; $('a-paid').style.display = a && a.kind === 'card' && a.due ? 'block' : 'none';
+  acctKind(); openM('acct-modal');
+}
+function saveAcct(rollDue) {
+  const name = $('a-name').value.trim().slice(0, 30), bal = parseFloat($('a-bal').value);
+  if (!name || !isFinite(bal)) { toast('Add a name and a balance.'); return; }
+  const l = getAccts(), a = { kind: $('a-kind').value, name, bal, set: todayStr(), ts: Date.now(), limit: parseFloat($('a-limit').value) || 0, due: $('a-due').value || '', rate: parseFloat($('a-rate').value) || 0, pay: parseFloat($('a-pay').value) || 0 };
+  if (rollDue && a.due) a.due = nextDue(a.due, 'monthly');
+  if (acctIdx >= 0) l[acctIdx] = a; else l.push(a);
+  putAccts(l); closeM('acct-modal'); renderAll(); toast(rollDue ? 'Next statement due ' + fmtDate(a.due) : 'Saved');
+}
+function delAcct() { if (!confirm('Remove this from your list?')) return; const l = getAccts(); l.splice(acctIdx, 1); putAccts(l); closeM('acct-modal'); renderAll(); }
+// ---- Trends and the year so far ----
+const shortMoney = n => n >= 1000 ? '$' + (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : '$' + Math.round(n);
+function renderTrends() {
+  const now = new Date(), my = txs.filter(mine).filter(counts), ms = [];
+  for (let i = 5; i >= 0; i--) { const k = monthKey(now, i), l = my.filter(t => t.date.startsWith(k)); ms.push({ label: new Date(now.getFullYear(), now.getMonth() - i, 1).toLocaleString('en-AU', { month: 'short' }), i: l.filter(t => t.type === 'income').reduce((x, t) => x + t.amount, 0), o: l.filter(t => t.type === 'expense').reduce((x, t) => x + t.amount, 0) }); }
+  if (!ms.some(m => m.i || m.o)) { $('trends').innerHTML = '<div class="balance-label">Trends appear once you’ve logged a month or two.</div>'; return; }
+  const max = Math.max(1, ...ms.map(m => Math.max(m.i, m.o)));
+  const bar = (v, c, lbl) => `<div title="${lbl} ${money(v)}" style="width:38%;height:${v / max * 100}%;min-height:${v ? 2 : 0}px;background:${c};border-radius:3px 3px 0 0"></div>`;
+  const chart = `<div role="img" aria-label="Money in and out for the last six months: ${ms.map(m => `${m.label} in ${money(m.i)}, out ${money(m.o)}`).join('; ')}" style="display:flex;align-items:flex-end;gap:6px;height:130px;margin:8px 0 4px">${ms.map(m => `<div style="flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%">${bar(m.i, 'var(--green)', 'In')}${bar(m.o, 'var(--red)', 'Out')}</div>`).join('')}</div>
+    <div style="display:flex;gap:6px">${ms.map(m => `<div style="flex:1;text-align:center"><div class="meta" style="font-size:11px">${m.label}</div><div style="font-size:11px;font-weight:600;color:${m.i - m.o < 0 ? 'var(--red)' : 'var(--green)'}">${m.i || m.o ? (m.i - m.o < 0 ? '−' : '+') + shortMoney(Math.abs(m.i - m.o)) : ''}</div></div>`).join('')}</div>
+    <div class="balance-label" style="margin-top:6px"><span style="color:var(--green)">■</span> in <span style="color:var(--red)">■</span> out, with what you kept underneath. This month is still going.</div>`;
+  const y = String(now.getFullYear()), yl = my.filter(t => t.date.startsWith(y)), yi = yl.filter(t => t.type === 'income').reduce((x, t) => x + t.amount, 0), yo = yl.filter(t => t.type === 'expense').reduce((x, t) => x + t.amount, 0);
+  const ym = {}; yl.forEach(t => { const m = t.date.slice(0, 7); ym[m] = (ym[m] || 0) + (t.type === 'income' ? t.amount : -t.amount); });
+  const best = Object.entries(ym).sort((a, b) => b[1] - a[1])[0], yc = {}; yl.filter(t => t.type === 'expense').forEach(t => yc[t.category] = (yc[t.category] || 0) + t.amount);
+  const top = Object.entries(yc).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const row = (a, v, c) => `<div class="meter-label" style="margin:6px 0"><span>${a}</span><span style="font-weight:600;${c ? 'color:' + c : ''}">${v}</span></div>`;
+  $('trends').innerHTML = chart + `<div class="balance-label" style="margin:14px 0 4px">${y} so far</div>` + row('Money in', money(yi), 'var(--green)') + row('Money out', money(yo), 'var(--red)') + row('Kept', neg(yi - yo), yi - yo < 0 ? 'var(--red)' : 'var(--green)') +
+    (best ? `<div class="balance-label">Best month: ${new Date(best[0] + '-01T00:00:00').toLocaleString('en-AU', { month: 'long' })}, kept ${neg(best[1])}.</div>` : '') +
+    (top.length ? `<div class="balance-label">Biggest spending: ${top.map(([c, v]) => `${EMOJI[c] || ''} ${esc(c)} ${money(v)}`).join(' · ')}</div>` : '');
+}
+function renderWhere() {
+  const box = $('where'), any = $('q').value.trim() || $('f-card').value || $('f-cat').value || $('f-tax').value;
+  const c = catSpend(selMonth), tot = Object.values(c).reduce((x, v) => x + v, 0);
+  if (any || !tot) { box.style.display = 'none'; return; }
+  const list = Object.entries(c).sort((a, b) => b[1] - a[1]), mx = list[0][1], name = new Date(selMonth + '-01T00:00:00').toLocaleString('en-AU', { month: 'long' });
+  box.style.display = '';
+  box.innerHTML = `<div class="card-title">Where it went in ${name}</div><div class="balance-label" style="margin-bottom:8px">${money(tot)} spent, not counting transfers</div>` +
+    list.map(([k, v]) => `<div style="margin:8px 0"><div class="meter-label"><span>${EMOJI[k] || '📌'} ${esc(k)}</span><span>${money(v)} · ${Math.round(v / tot * 100)}%</span></div><div class="meter-bar" style="height:6px"><div class="meter-fill" style="width:${v / mx * 100}%;background:var(--accent)"></div></div></div>`).join('');
+}
+// ---- Settle up shared spending ----
+function oweNow() { // above zero: your partner owes you
+  let o = 0;
+  txs.forEach(t => {
+    if (t.note === 'settle') { o += (mine(t) ? (t.type === 'income' ? -1 : 1) : (t.type === 'income' ? 1 : -1)) * t.amount; return; }
+    if (counts(t) && t.shared && t.type === 'expense') o += (mine(t) ? 1 : -1) * t.amount / 2;
+  });
+  return o;
+}
+async function settleUp() {
+  const o = oweNow(), amt = Math.round(Math.abs(o) * 100) / 100, p = partnerName();
+  if (amt < 0.5 || !confirm(o > 0 ? `Record that ${p} paid you ${money(amt)}?` : `Record that you paid ${p} ${money(amt)}?`)) return;
+  const r = await sb.from('transactions').insert({ type: o > 0 ? 'income' : 'expense', description: o > 0 ? `Settled up: ${p} paid you` : `Settled up: you paid ${p}`, amount: amt, category: 'Transfer', date: todayStr(), shared: true, note: 'settle' }).select('id');
+  if (r.error) { toast('Couldn’t save: ' + r.error.message); return; }
+  loadAll(); toastUndo('Settled up', async () => { if (r.data && r.data[0]) await sb.from('transactions').delete().eq('id', r.data[0].id); loadAll(); });
+}
+// ---- Joint goals (shared tables) ----
+let jgoals = null;
+function renderJGoals() {
+  const box = $('jgoals');
+  if (jgoals === null) { box.innerHTML = '<div class="balance-label">Joint goals need a one-time Supabase update (the joint goals block in setup.sql).</div>'; return; }
+  if (!jgoals.goals.length) { box.innerHTML = '<div class="balance-label">Save toward something together, like a holiday. You each add what you put in. You both see the total, never each other’s balances.</div>'; return; }
+  box.innerHTML = jgoals.goals.map(g => {
+    const adds = jgoals.adds.filter(a => a.goal_id === g.id), mineA = adds.filter(a => a.user_id === me.id).reduce((x, a) => x + a.amount, 0), all = adds.reduce((x, a) => x + a.amount, 0), pct = Math.min(100, Math.round(all / g.target * 100));
+    return `<div style="margin-bottom:16px"><div class="meter-label"><span style="font-weight:600;color:var(--text)">${esc(g.name)}</span><span>${money(all)} of ${money(g.target)}</span></div>
+      <div class="meter-bar"><div class="meter-fill" style="width:${pct}%;background:var(--green)"></div></div>
+      <div class="balance-label">You ${money(mineA)} · ${esc(partnerName())} ${money(all - mineA)} · ${all >= g.target ? '🎉 reached!' : money(g.target - all) + ' to go'}</div>
+      <div style="display:flex;gap:6px;margin-top:6px;align-items:center"><input type="number" inputmode="decimal" placeholder="$ you put in" id="jga-${g.id}" aria-label="Amount you put in" style="flex:1;min-width:0"><button class="btn btn-primary btn-sm" onclick="addToJGoal('${g.id}')">Add</button><button class="x" onclick="delJGoal('${g.id}')" aria-label="Remove goal">×</button></div></div>`;
+  }).join('');
+}
+async function addJGoal() {
+  const name = $('jg-name').value.trim().slice(0, 40), target = parseFloat($('jg-amt').value);
+  if (!name || !(target > 0)) { toast('Add a goal name and a target.'); return; }
+  const { error } = await sb.from('shared_goals').insert({ name, target });
+  if (error) { toast('Couldn’t add: ' + error.message); return; }
+  $('jg-name').value = ''; $('jg-amt').value = ''; loadAll();
+}
+async function addToJGoal(id) {
+  const amount = parseFloat($('jga-' + id).value); if (!(amount > 0)) { toast('Type how much you put in.'); return; }
+  const r = await sb.from('goal_adds').insert({ goal_id: id, amount }).select('id');
+  if (r.error) { toast('Couldn’t add: ' + r.error.message); return; }
+  loadAll(); toastUndo(`Added ${money(amount)}`, async () => { if (r.data && r.data[0]) await sb.from('goal_adds').delete().eq('id', r.data[0].id); loadAll(); });
+}
+async function delJGoal(id) { if (!confirm('Remove this joint goal for both of you?')) return; const { error } = await sb.from('shared_goals').delete().eq('id', id); if (error) toast('Couldn’t remove: ' + error.message); loadAll(); }
+// ---- Offline ----
+function showOffline(at) { const o = $('offline'); o.style.display = ''; o.innerHTML = `<div class="tip-title">📴 You’re offline</div><div class="tip-body">Showing what was saved ${at ? new Date(at).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'earlier'}. Changes need a connection.</div>`; }
+window.addEventListener('online', () => { if (typeof me !== 'undefined' && me) loadAll(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// ---- App lock: passcode, plus Face ID or fingerprint where the phone supports it ----
+let lockMode = 'unlock', pinBuf = '', pinFirst = '', hiddenAt = 0;
+const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+async function pinHash(p) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('penny-sense:' + p)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function drawDots() { $('lock-dots').innerHTML = [0, 1, 2, 3].map(i => `<span style="width:14px;height:14px;border-radius:50%;border:2px solid var(--text);background:${i < pinBuf.length ? 'var(--text)' : 'transparent'}"></span>`).join(''); }
+function showLock(mode) {
+  lockMode = mode; pinBuf = '';
+  $('lock').style.display = 'flex';
+  $('lock-msg').textContent = mode === 'unlock' ? 'Enter your passcode' : mode === 'set1' ? 'Choose a 4-digit passcode' : 'Enter it again to confirm';
+  $('lock-forgot').textContent = mode === 'unlock' ? 'Forgot passcode' : 'Cancel';
+  $('lock-forgot').onclick = mode === 'unlock' ? forgotPin : unlockApp;
+  $('lock-bio-btn').style.display = mode === 'unlock' && lsGet('ps_bio') ? '' : 'none';
+  drawDots();
+}
+async function padKey(k) {
+  if (k === 'del') { pinBuf = pinBuf.slice(0, -1); drawDots(); return; }
+  if (pinBuf.length >= 4) return; pinBuf += k; drawDots();
+  if (pinBuf.length < 4) return;
+  const p = pinBuf;
+  if (lockMode === 'unlock') {
+    if (await pinHash(p) === lsGet('ps_pin')) unlockApp();
+    else { $('lock-msg').textContent = 'Wrong passcode. Try again'; setTimeout(() => { pinBuf = ''; drawDots(); }, 250); }
+  } else if (lockMode === 'set1') { pinFirst = p; showLock('set2'); }
+  else if (p !== pinFirst) { showLock('set1'); $('lock-msg').textContent = 'They didn’t match. Choose a passcode'; }
+  else { try { localStorage.setItem('ps_pin', await pinHash(p)); } catch (e) {} unlockApp(); renderLockSettings(); toast('Passcode set. Penny Sense will ask for it when you open it.'); }
+}
+function unlockApp() { $('lock').style.display = 'none'; pinBuf = ''; }
+function lockOff() { if (!confirm('Turn off the app lock on this phone?')) return; try { localStorage.removeItem('ps_pin'); localStorage.removeItem('ps_bio'); } catch (e) {} renderLockSettings(); }
+async function forgotPin() {
+  if (!confirm('Sign out to reset the passcode? You can sign back in with your email.')) return;
+  try { localStorage.removeItem('ps_pin'); localStorage.removeItem('ps_bio'); } catch (e) {}
+  unlockApp(); await signOut(); location.reload();
+}
+async function bioAvailable() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } }
+const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))), fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function enableBio() {
+  try {
+    const cred = await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Penny Sense' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'penny-sense', displayName: 'Penny Sense' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000 } });
+    localStorage.setItem('ps_bio', toB64(cred.rawId)); renderLockSettings(); toast('Face ID or fingerprint is on');
+  } catch (e) { toast('Couldn’t turn that on here. Your passcode still works.'); }
+}
+async function bioUnlock() {
+  try { await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: fromB64(lsGet('ps_bio')) }], userVerification: 'required', timeout: 60000 } }); unlockApp(); }
+  catch (e) { toast('That didn’t work. Use your passcode.'); }
+}
+async function renderLockSettings() {
+  const on = !!lsGet('ps_pin'), bio = !!lsGet('ps_bio');
+  $('lock-status').textContent = on ? (bio ? 'On. Unlock with your passcode or Face ID / fingerprint.' : 'On. Penny Sense asks for your passcode when you open it or come back after a minute away.') : 'Off. Add a passcode so no one else can open Penny Sense on this phone.';
+  $('lock-set').textContent = on ? 'Change passcode' : 'Set a passcode';
+  $('lock-off').style.display = on ? '' : 'none';
+  $('lock-bio').style.display = on && !bio && await bioAvailable() ? '' : 'none';
+}
+$('lock-pad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(k => k ? `<button class="btn btn-secondary" style="height:72px;width:72px;font-size:26px;border-radius:50%;padding:0" onclick="padKey('${k}')" aria-label="${k === 'del' ? 'Delete' : k}">${k === 'del' ? '⌫' : k}</button>` : '<span></span>').join('');
+document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (lsGet('ps_pin') && hiddenAt && Date.now() - hiddenAt > 60000 && $('lock').style.display !== 'flex') showLock('unlock'); });
+if (lsGet('ps_pin')) showLock('unlock');
+renderLockSettings();
 
 // ── navigation + modals ──
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
@@ -980,6 +1610,7 @@ function openTx(t = null) {
   const cl = cardList(); if (t?.card && !cl.includes(t.card)) cl.push(t.card);
   $('tx-card').innerHTML = '<option value="">No card / not sure</option>' + cl.map(c => `<option${c === t?.card ? ' selected' : ''}>${esc(c)}</option>`).join('') + '<option value="__new">+ Add a card…</option>';
   $('tx-card-new').style.display = 'none'; $('tx-card-new').value = '';
+  $('split-rows').innerHTML = ''; $('split-sum').textContent = ''; $('split-btn').textContent = 'Split into categories';
   $('tx-note').value = t?.note || ''; $('tx-tax').checked = !!t?.tax;
   setPhoto(null, false); $('tx-photo').value = '';
   if (t && photoIds.has(t.id)) sb.from('tx_photos').select('data').eq('tx_id', t.id).maybeSingle().then(r => { if (editing === t && r.data) setPhoto(r.data.data, false); });
@@ -1010,6 +1641,9 @@ $('tx-save').onclick = async () => {
     category: txCat, date: $('tx-date').value, shared: getSeg('tx-vis', 'v') === 'shared'
   };
   if (!row.description || !(row.amount > 0) || !row.date) { toast('Add a description, an amount and a date.'); return; }
+  const parts = splitParts(), used = parts.reduce((x, p) => x + p.amount, 0);
+  if (parts.length && used >= row.amount - 0.004) { toast('The split parts need to add up to less than the total.'); return; }
+  if (parts.length) row.amount = Math.round((row.amount - used) * 100) / 100;
   let card = $('tx-card').value;
   if (card === '__new') {
     card = $('tx-card-new').value.trim().slice(0, 30);
@@ -1023,6 +1657,7 @@ $('tx-save').onclick = async () => {
     if (error && new RegExp(col, 'i').test(error.message)) { delete row[col]; dropped = true; ({ data, error } = await save(row)); }
   }
   if (error) { toast('Couldn’t save: ' + error.message); return; }
+  if (parts.length) await sb.from('transactions').insert(parts.map(p => ({ type: row.type, description: row.description, amount: p.amount, category: p.category, date: row.date, shared: row.shared, card: row.card ?? null, note: 'Split' })));
   const id = editing ? editing.id : data && data[0] && data[0].id;
   if (photoChanged && id) {
     const r = txPhoto ? await sb.from('tx_photos').upsert({ tx_id: id, data: txPhoto }) : await sb.from('tx_photos').delete().eq('tx_id', id);
@@ -1040,13 +1675,25 @@ $('tx-del').onclick = async () => {
 };
 
 // ── bills ──
-function openBill() { $('b-name').value = ''; $('b-amt').value = ''; $('b-due').value = todayStr(); openM('bill-modal'); }
+
+let editingBill = null;
+function openBill(b = null) {
+  editingBill = b;
+  $('bill-title').textContent = b ? 'Edit bill' : 'Add bill'; $('b-save').textContent = b ? 'Save changes' : 'Add bill';
+  $('b-name').value = b ? b.name : ''; $('b-amt').value = b ? b.amount : ''; $('b-due').value = b ? b.due_date : todayStr();
+  $('b-payer').value = b ? (b.payer === 'shared' ? 'shared' : myShare(b) ? 'me' : 'partner') : 'shared';
+  $('b-recur').value = b ? b.recur : 'monthly';
+  closeM('bs-modal'); openM('bill-modal');
+}
 async function addBill() {
-  const row = { name: $('b-name').value.trim(), amount: parseFloat($('b-amt').value), due_date: $('b-due').value, payer: $('b-payer').value, recur: $('b-recur').value };
+  const v = $('b-payer').value, row = { name: $('b-name').value.trim(), amount: parseFloat($('b-amt').value), due_date: $('b-due').value, recur: $('b-recur').value };
   if (!row.name || !(row.amount > 0) || !row.due_date) { toast('Add a name, an amount and a due date.'); return; }
-  const { error } = await sb.from('bills').insert(row);
+  const mineB = !editingBill || editingBill.created_by === me.id;
+  row.payer = v === 'shared' ? v : mineB ? v : (v === 'me' ? 'partner' : 'me');
+  if (editingBill && row.due_date !== editingBill.due_date) row.paid = false;
+  const { error } = editingBill ? await sb.from('bills').update(row).eq('id', editingBill.id) : await sb.from('bills').insert(row);
   if (error) { toast('Couldn’t save: ' + error.message); return; }
-  closeM('bill-modal'); toast('Bill added'); loadAll();
+  closeM('bill-modal'); toast(editingBill ? 'Bill updated' : 'Bill added'); editingBill = null; loadAll();
 }
 function nextDue(s, recur) {
   const d = new Date(s + 'T00:00:00'), day = d.getDate();
@@ -1058,15 +1705,36 @@ function nextDue(s, recur) {
   else if (recur === 'yearly') addMonths(12);
   return todayStr(d);
 }
-async function payBill(b) {
+async function payBill(b, log) {
   let upd, msg;
   if (b.recur === 'once') { upd = { paid: !b.paid }; msg = b.paid ? 'Marked unpaid' : 'Marked paid'; }
   else { const n = nextDue(b.due_date, b.recur); upd = { due_date: n, paid: false }; msg = `Paid. Next due ${fmtDate(n)}`; }
   const prev = { paid: b.paid, due_date: b.due_date };
   const { error } = await sb.from('bills').update(upd).eq('id', b.id);
   if (error) { toast('Couldn’t update: ' + error.message); return; }
+  let logged = null;
+  const paying = b.recur !== 'once' || !b.paid, amt = Math.round(b.amount * myShare(b) * 100) / 100;
+  if (log && paying && amt > 0) {
+    const r = await sb.from('transactions').insert({ type: 'expense', description: b.name, amount: amt, category: 'Bills', date: todayStr(), shared: false, note: 'Bill payment' }).select('id');
+    if (!r.error && r.data && r.data[0]) { logged = r.data[0].id; msg += ' and added to spending'; }
+  }
+  closeM('bs-modal'); loadAll();
+  toastUndo(msg, async () => {
+    const { error: e } = await sb.from('bills').update(prev).eq('id', b.id);
+    if (logged) await sb.from('transactions').delete().eq('id', logged);
+    toast(e ? 'Couldn’t undo: ' + e.message : 'Undone'); loadAll();
+  });
+}
+async function markOverdue() {
+  const today = todayStr(), list = bills.filter(b => b.due_date < today && !(b.recur === 'once' && b.paid) && !matchCache.get(b.id));
+  if (!list.length || !confirm(`Mark ${list.length} overdue bill${list.length === 1 ? '' : 's'} as paid? Repeating ones move to their next date from today.`)) return;
+  const prev = list.map(b => ({ id: b.id, paid: b.paid, due_date: b.due_date }));
+  for (const b of list) {
+    let upd; if (b.recur === 'once') upd = { paid: true }; else { let n = b.due_date; while (n < today) n = nextDue(n, b.recur); upd = { due_date: n, paid: false }; }
+    await sb.from('bills').update(upd).eq('id', b.id);
+  }
   loadAll();
-  toastUndo(msg, async () => { const { error: e } = await sb.from('bills').update(prev).eq('id', b.id); toast(e ? 'Couldn’t undo: ' + e.message : 'Undone'); loadAll(); });
+  toastUndo(`Marked ${list.length} paid`, async () => { for (const p of prev) await sb.from('bills').update({ paid: p.paid, due_date: p.due_date }).eq('id', p.id); toast('Undone'); loadAll(); });
 }
 async function delBill(b) {
   if (!confirm(`Delete “${b.name}”? This removes it for both of you.`)) return;
@@ -1171,6 +1839,7 @@ function removeOcrRow(i) { syncOcr(); ocrItems.splice(i, 1); renderOcr(); }
 function showOcr() {
   $('ocr-status').innerHTML = '';
   if (!ocrItems.length) { if (!ocrNote) ocrNote = 'No transactions were found in that screenshot. Type them in below.'; ocrItems = [blankOcr()]; }
+  $('ocr-flip').style.display = ocrItems.some(t => !t.blank) ? '' : 'none';
   $('ocr-hint').textContent = ocrNote || 'Tap any field to fix it, untick any you don’t want. The screenshot has already been discarded.';
   ocrNote = '';
   renderOcr();
