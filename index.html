@@ -377,7 +377,7 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
   <button class="btn btn-primary" onclick="saveAcct(false)">Save</button>
   <button class="btn btn-secondary" id="a-paid" style="margin-top:10px;display:none" onclick="saveAcct(true)">Statement paid, move due date on a month</button>
   <button class="btn btn-danger" id="a-del" style="margin-top:10px;display:none" onclick="delAcct()">Remove</button>
-  <p class="hint">A card’s balance keeps itself up to date from the spending and payments you log on that card. Saved to your account. Only you can see it.</p>
+  <p class="hint">For a card, each calendar month is one statement, due on the 15th of the next month. What you owe is added up from the spending and payments you log. Saved to your account. Only you can see it.</p>
 </div></div>
 
 <div id="lock" role="dialog" aria-modal="true" aria-label="App locked" style="display:none;position:fixed;inset:0;z-index:999;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px">
@@ -672,10 +672,10 @@ function renderInsights() {
   if (unc >= 3) notes.push(`📌 <b>${unc} transactions</b> need a category. <button class="btn btn-secondary btn-sm" style="margin-left:6px" onclick="fixCats()">Sort them</button>`);
   const dn = findDups().length;
   if (dn) notes.push(`👯 <b>${dn} possible double ${dn === 1 ? 'entry' : 'entries'}</b>, often a pending payment logged again once it went through. <button class="btn btn-secondary btn-sm" style="margin-left:6px" onclick="go('spending')">Check</button>`);
-  getAccts().forEach(a => {
+  getAccts().map(withDue).forEach(a => {
     if (a.kind !== 'card' || !a.due) return; const dd = Math.round((new Date(a.due + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 864e5);
     if (dd >= 0 && dd <= 5) notes.unshift(`💳 <b>${esc(a.name)}</b> statement is due ${dd === 0 ? 'today' : 'in ' + dd + ' day' + (dd === 1 ? '' : 's')}. Pay it in full to avoid interest.`);
-    else if (dd < 0 && dd > -15) notes.unshift(`💳 <b>${esc(a.name)}</b> statement was due ${fmtDate(a.due)}. Paid it? Tap the card on the Save tab to move the date on.`);
+    else if (dd < 0 && dd > -15) notes.unshift(`💳 <b>${esc(a.name)}</b> statement was due ${fmtDate(a.due)} and isn’t fully paid yet.`);
   });
   const lim = getLimits(); Object.keys(lim).forEach(c => { const v = cur[c] || 0; if (v >= lim[c]) notes.unshift(`🚫 <b>${esc(c)}</b> is over its ${money(lim[c])} limit (${money(v)} so far).`); else if (v >= lim[c] * .8) notes.push(`⚠️ <b>${esc(c)}</b> has used ${Math.round(v / lim[c] * 100)}% of its ${money(lim[c])} limit.`); });
   findSubs().filter(x => x.rise).forEach(x => notes.push(`📈 <b>${esc(x.name)}</b> went up from ${money(x.rise)} to ${money(x.amount)}.`));
@@ -888,21 +888,22 @@ function cardRec(name, month) {
 }
 function renderCardsRec() {
   const box = $('cards-rec'), cards = getAccts().map((a, i) => ({ a, i })).filter(x => x.a.kind === 'card');
-  if (!cards.length) { box.innerHTML = `<div class="card-title">Credit cards</div><div class="balance-label">Add your cards on the Save tab (Cards, loans and savings) to see what you owe, when it's due, and spending vs payments each month.</div>`; return; }
-  const month = todayStr().slice(0, 7), today = todayStr();
-  cards.sort((x, y) => (x.a.due || '9').localeCompare(y.a.due || '9'));
-  let owe = 0, sp = 0, pd = 0;
+  if (!cards.length) { box.innerHTML = `<div class="card-title">Credit cards</div><div class="balance-label">Add your cards on the Save tab (Cards, loans and savings) to see what you owe and when it’s due.</div>`; return; }
+  const today = todayStr(), mName = m => new Date(m + '-01T00:00:00').toLocaleString('en-AU', { month: 'long' });
+  const days = d => Math.round((new Date(d + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5);
+  let owe = 0;
   const rows = cards.map(({ a, i }) => {
-    const v = Math.max(0, acctBal(a)), r = cardRec(a.name, month); owe += v; sp += r.spent; pd += r.paid;
-    const dd = a.due ? Math.round((new Date(a.due + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5) : null;
-    const due = dd == null ? 'no due date set' : dd < 0 ? `<span class="overdue">was due ${fmtDate(a.due)}</span>` : dd <= 5 ? `<span class="soon">due ${dd === 0 ? 'today' : 'in ' + dd + ' day' + (dd === 1 ? '' : 's')}</span>` : `due ${fmtDate(a.due)}`;
-    const gap = r.spent - r.paid;
-    return `<div class="item clickable" style="flex-wrap:wrap" onclick="openAcct(${i})"><div class="info"><div class="name">💳 ${esc(a.name)}</div><div class="meta">${due}</div></div><div class="amt" style="color:var(--red)">${money(v)}</div>
-      <div style="width:100%;font-size:13px;color:var(--muted);margin-top:4px">This month: spent ${money(r.spent)} · paid off ${money(r.paid)} · <span style="color:${gap > 0 ? 'var(--amber)' : 'var(--green)'}">${gap > 0 ? money(gap) + ' more spent than paid' : money(-gap) + ' more paid than spent'}</span></div></div>`;
+    const st = cardStmt(a); owe += Math.max(0, st.owed);
+    const dd = days(st.cur + '-15');
+    const prevLine = st.prevAmt <= 0.5 ? `${mName(st.prev)} statement: nothing to pay`
+      : st.left <= 0.5 ? `${mName(st.prev)} statement ${money(st.prevAmt)}: <span style="color:var(--green)">paid in full ✓</span>`
+      : `${mName(st.prev)} statement ${money(st.prevAmt)}: paid ${money(st.paid)}, <span class="${dd < 0 ? 'overdue' : dd <= 5 ? 'soon' : ''}">${money(st.left)} left, ${dd < 0 ? 'was due' : 'due'} ${fmtDate(st.cur + '-15')}${dd >= 0 && dd <= 5 ? ' (' + (dd === 0 ? 'today' : 'in ' + dd + ' day' + (dd === 1 ? '' : 's')) + ')' : ''}</span>`;
+    const curLine = `${mName(st.cur)} so far ${money(st.curSpend)}, due ${fmtDate(st.nextDue)}`;
+    return `<div class="item clickable" style="flex-wrap:wrap" onclick="openAcct(${i})"><div class="info"><div class="name">💳 ${esc(a.name)}</div></div><div class="amt" style="color:${st.owed > 0.5 ? 'var(--red)' : 'var(--green)'}">${st.owed < -0.5 ? money(-st.owed) + ' credit' : money(Math.max(0, st.owed))}</div>
+      <div style="width:100%;font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5">${prevLine}<br>${curLine}</div></div>`;
   }).join('');
-  const gap = sp - pd;
   box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title" style="margin:0">Credit cards</div><div style="font-weight:700;color:var(--red)">${money(owe)} owed</div></div><div class="list" style="margin-top:10px">${rows}</div>
-    <div class="balance-label" style="margin-top:10px">This month on all cards: spent ${money(sp)}, paid off ${money(pd)}. ${gap > 0.5 ? `${money(gap)} of this month's spending is still sitting on your cards, so it's counted in Spent so far but hasn't left your bank yet.` : 'Your card payments are keeping up with your card spending.'} Card payments are transfers, so they're never counted as spending twice.</div>`;
+    <div class="balance-label" style="margin-top:10px">Each month’s spending is one statement, due on the 15th of the next month. Card payments are transfers, so they’re never counted as spending twice.</div>`;
 }
 // ---- Sort uncategorised transactions in one go ----
 function fixCats() { go('spending'); $('q').value = ''; $('f-card').value = ''; $('f-cat').value = ''; $('f-tax').value = 'other'; renderTx(); }
@@ -1462,12 +1463,25 @@ function renderBigBills() {
 // ---- Cards, loans, savings and net worth ----
 function getAccts() { try { const a = JSON.parse(localStorage.getItem('ps_accts')); if (Array.isArray(a)) return a; } catch (e) {} return []; }
 function putAccts(a) { try { localStorage.setItem('ps_accts', JSON.stringify(a)); } catch (e) {} }
-function acctBal(a) {
-  if (a.kind !== 'card') return a.bal;
-  let v = a.bal;
-  txs.filter(mine).forEach(t => { if (t.card !== a.name || t.date < a.set || (t.created_at && a.ts && new Date(t.created_at).getTime() <= a.ts)) return; v += t.type === 'expense' ? t.amount : -t.amount; });
-  return v;
+// ---- Credit card statements: each calendar month is one statement, due on the 15th of the next month ----
+function cardPays(name) { // payments to the card: seen on the card itself, or leaving another account and naming the card
+  const n = name.toLowerCase().split(/\s+/)[0], my = txs.filter(mine);
+  const onCard = my.filter(t => t.card === name && t.type === 'income' && t.category === 'Transfer');
+  const fromBank = my.filter(t => t.card !== name && t.type === 'expense' && n.length >= 3 && t.description.toLowerCase().includes(n) && (t.category === 'Transfer' || /payment|pay\b|bpay/i.test(t.description)));
+  const out = [...onCard];
+  fromBank.forEach(b => { if (!onCard.some(c => Math.abs(c.amount - b.amount) < 0.01 && Math.abs(new Date(c.date) - new Date(b.date)) <= 6 * 864e5)) out.push(b); });
+  return out;
 }
+function cardStmt(a) {
+  const now = new Date(), cur = monthKey(now, 0), prev = monthKey(now, 1), my = txs.filter(mine).filter(counts).filter(t => t.card === a.name);
+  const spendIn = m => my.filter(t => t.date.startsWith(m)).reduce((x, t) => x + (t.type === 'expense' ? t.amount : -t.amount), 0);
+  const prevAmt = a.stmtMonth === prev && a.stmtAmt != null && a.stmtAmt !== '' ? Number(a.stmtAmt) : spendIn(prev);
+  const paid = cardPays(a.name).filter(t => t.date >= cur + '-01').reduce((x, t) => x + t.amount, 0);
+  const curSpend = spendIn(cur), left = prevAmt - paid, nextDue = monthKey(new Date(now.getFullYear(), now.getMonth() + 2, 1), 1) + '-15';
+  return { prev, cur, prevAmt, paid, left, curSpend, owed: prevAmt - paid + curSpend, due: left > 0.5 ? cur + '-15' : curSpend > 0.5 ? nextDue : '', nextDue };
+}
+const withDue = a => a.kind === 'card' ? { ...a, due: cardStmt(a).due } : a;
+function acctBal(a) { return a.kind === 'card' ? cardStmt(a).owed : a.bal; }
 function payoff(bal, rate, pay) {
   const r = (rate || 0) / 1200; let m = 0, int = 0;
   if (!(pay > 0) || bal <= 0) return null; if (r && pay <= bal * r) return { never: true };
@@ -1476,7 +1490,7 @@ function payoff(bal, rate, pay) {
 }
 const monthsTxt = n => n >= 24 ? `${Math.floor(n / 12)} years${n % 12 ? ' ' + (n % 12) + ' months' : ''}` : `${n} month${n === 1 ? '' : 's'}`;
 function renderAccts() {
-  const box = $('accts'), list = getAccts(), { bal } = balanceInfo(), today = todayStr(); let own = 0, owe = 0;
+  const box = $('accts'), list = getAccts().map(withDue), { bal } = balanceInfo(), today = todayStr(); let own = 0, owe = 0;
   const html = list.map((a, i) => {
     const v = acctBal(a), debt = a.kind === 'card' || a.kind === 'loan'; if (debt) owe += Math.max(0, v); else own += v;
     let sub = '';
@@ -1502,12 +1516,15 @@ function acctKind() {
   const k = $('a-kind').value, debt = k === 'card' || k === 'loan';
   document.querySelectorAll('.a-card').forEach(e => e.style.display = k === 'card' ? '' : 'none');
   document.querySelectorAll('.a-debt').forEach(e => e.style.display = debt ? '' : 'none');
-  $('a-bal-l').textContent = debt ? 'Balance owing now ($)' : 'Balance now ($)';
+  $('a-due').closest('.form-group').style.display = 'none'; $('a-paid').style.display = 'none';
+  const prevName = new Date(monthKey(new Date(), 1) + '-01T00:00:00').toLocaleString('en-AU', { month: 'long' });
+  $('a-bal-l').textContent = k === 'card' ? `${prevName} statement total ($), optional` : debt ? 'Balance owing now ($)' : 'Balance now ($)';
+  $('a-bal').placeholder = k === 'card' ? 'Leave blank to add it up from what you’ve logged' : '';
 }
 function openAcct(i = -1) {
   acctIdx = i; const a = i >= 0 ? getAccts()[i] : null;
   $('acct-title').textContent = a ? a.name : 'Add a card, loan or account';
-  $('a-kind').value = a ? a.kind : 'card'; $('ac-name').value = a ? a.name : ''; $('a-bal').value = a ? Math.round(acctBal(a) * 100) / 100 : '';
+  $('a-kind').value = a ? a.kind : 'card'; $('ac-name').value = a ? a.name : ''; $('a-bal').value = !a ? '' : a.kind === 'card' ? (a.stmtMonth === monthKey(new Date(), 1) && a.stmtAmt != null ? a.stmtAmt : '') : Math.round(acctBal(a) * 100) / 100;
   $('a-limit').value = a?.limit || ''; $('a-due').value = a?.due || ''; $('a-rate').value = a?.rate || ''; $('a-pay').value = a?.pay || '';
   $('a-cards').innerHTML = cardList().map(c => `<option value="${esc(c)}">`).join('');
   $('a-del').style.display = a ? 'block' : 'none'; $('a-paid').style.display = a && a.kind === 'card' && a.due ? 'block' : 'none';
@@ -1515,8 +1532,9 @@ function openAcct(i = -1) {
 }
 function saveAcct(rollDue) {
   const name = $('ac-name').value.trim().slice(0, 30), bal = parseFloat($('a-bal').value);
-  if (!name || !isFinite(bal)) { toast('Add a name and a balance.'); return; }
-  const l = getAccts(), a = { kind: $('a-kind').value, name, bal, set: todayStr(), ts: Date.now(), limit: parseFloat($('a-limit').value) || 0, due: $('a-due').value || '', rate: parseFloat($('a-rate').value) || 0, pay: parseFloat($('a-pay').value) || 0 };
+  const kind = $('a-kind').value;
+  if (!name || (kind !== 'card' && !isFinite(bal))) { toast('Add a name and a balance.'); return; }
+  const l = getAccts(), a = { kind, name, bal: isFinite(bal) ? bal : 0, stmtMonth: monthKey(new Date(), 1), stmtAmt: kind === 'card' && isFinite(bal) ? bal : null, set: todayStr(), ts: Date.now(), limit: parseFloat($('a-limit').value) || 0, due: $('a-due').value || '', rate: parseFloat($('a-rate').value) || 0, pay: parseFloat($('a-pay').value) || 0 };
   if (rollDue && a.due) a.due = nextDue(a.due, 'monthly');
   if (acctIdx >= 0) l[acctIdx] = a; else l.push(a);
   putAccts(l); closeM('acct-modal'); renderAll(); toast(rollDue ? 'Next statement due ' + fmtDate(a.due) : 'Saved');
