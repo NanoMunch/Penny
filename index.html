@@ -185,7 +185,7 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
 
 <div id="offline" class="tip" style="display:none;margin-bottom:12px"></div>
 <div id="view-dashboard" class="view active">
-  <div class="card" id="review" style="display:none"></div>
+  <div class="card" id="review" data-sec="review" style="display:none"></div>
   <div class="card" id="payday" style="display:none"></div>
   <div class="card" id="month-card">
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="card-title" id="mc-title" style="margin:0">This month</div><button class="btn btn-secondary btn-sm" onclick="openShare()">Share</button></div>
@@ -193,8 +193,8 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
     <div class="balance-label" id="safe-sub"></div>
     <div id="mc-rows" style="margin-top:12px"></div>
   </div>
-  <div class="card" id="cards-rec"></div>
-  <div class="card" id="insights" style="display:none"></div>
+  <div class="card" id="cards-rec" data-sec="cards"></div>
+  <div class="card" id="insights" data-sec="insights" style="display:none"></div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div class="card-title" id="bal-title" style="margin:0">In the bank</div><div class="balance-amount" id="bal" style="font-size:24px">—</div></div>
     <div class="balance-label" id="bal-sub"></div>
@@ -207,7 +207,7 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
     <div id="sh-owe" style="margin-top:10px"></div>
   </div>
   <div class="section-header"><h2>Recent</h2><button class="btn btn-secondary btn-sm" onclick="openTx()">+ Add</button></div>
-  <div class="tags" id="quick" style="margin-bottom:10px"></div>
+  <div class="tags" id="quick" data-sec="quick" style="margin-bottom:10px"></div>
   <div class="list" id="recent"></div>
   <hr class="divider">
   <div class="section-header"><h2>Bills next 7 days</h2><button class="btn btn-secondary btn-sm" onclick="go('bills')">See all</button></div>
@@ -228,11 +228,12 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
   <div class="ocr-line" style="display:flex;gap:6px;margin-bottom:10px">
     <select id="f-card" onchange="renderTx()" style="flex:1;min-width:0"></select>
     <select id="f-cat" onchange="renderTx()" style="flex:1;min-width:0"></select>
-    <select id="f-tax" onchange="renderTx()" style="flex:1;min-width:0"><option value="">Any</option><option value="tax">Tax only</option><option value="note">Has a note</option></select>
+    <select id="f-tax" onchange="renderTx()" style="flex:1;min-width:0"><option value="">Any</option><option value="tax">Tax only</option><option value="note">Has a note</option><option value="other">Needs a category</option></select>
   </div>
   <div class="balance-label" id="f-sum" style="margin-bottom:8px"></div>
   <div class="months" id="months"></div>
-  <div class="card" id="where" style="display:none"></div>
+  <div class="card" id="dups" style="display:none"></div>
+  <div class="card" id="where" data-sec="where" style="display:none"></div>
   <div class="list" id="tx-list"></div>
 </div>
 
@@ -240,9 +241,9 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
   <div class="section-header"><h2>Bills</h2><div style="display:flex;gap:8px"><button class="btn btn-secondary btn-sm" onclick="exportIcs()">📅 Reminders</button><button class="btn btn-primary btn-sm" onclick="openBill()">+ Add bill</button></div></div>
   <div class="card" id="bill-tally"></div>
   <div class="card" id="matches" style="display:none"></div>
-  <div class="card" id="bigbills" style="display:none"></div>
+  <div class="card" id="bigbills" data-sec="bigbills" style="display:none"></div>
   <div class="card" id="bill-up"></div>
-  <div class="card" id="subs" style="display:none"></div>
+  <div class="card" id="subs" data-sec="subs" style="display:none"></div>
   <div class="months" id="bill-months"></div>
   <div class="list" id="bill-list"></div>
   <p class="hint" style="text-align:center">Tap a bill to mark it paid, edit or delete it. Repeating bills move to their next due date, and earlier dates show as paid. 📅 Reminders adds your bills to your phone’s calendar with an alert the evening before.</p>
@@ -267,26 +268,26 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
     <div class="form-group"><input id="g-amt" type="number" inputmode="decimal" step="1" placeholder="Target $, e.g. 3000"></div>
     <button class="btn btn-primary" onclick="addGoal()">Add goal</button>
   </div>
-  <div class="card"><div class="card-title">Spending limits</div>
+  <div class="card" data-sec="limits"><div class="card-title">Spending limits</div>
     <div id="limits"></div>
     <div style="display:flex;gap:6px;margin-top:10px"><select id="l-cat" style="flex:2;min-width:0"></select><input id="l-amt" type="number" inputmode="decimal" placeholder="$ a month" style="flex:1;min-width:0"></div>
     <button class="btn btn-primary" style="margin-top:8px" onclick="addLimit()">Set limit</button></div>
-  <div class="card"><div class="card-title">Your habits</div><div id="habits"></div></div>
-  <div class="card"><div class="card-title">What if I spent less?</div>
+  <div class="card" data-sec="habits"><div class="card-title">Your habits</div><div id="habits"></div></div>
+  <div class="card" data-sec="whatif"><div class="card-title">What if I spent less?</div>
     <div class="form-group"><select id="wi-cat" onchange="renderWhatIf()"></select></div>
     <input type="range" id="wi-amt" min="0" max="500" step="10" value="50" oninput="renderWhatIf()" class="range" aria-label="Amount to cut each month">
     <div id="wi-out" style="margin-top:8px"></div></div>
-  <div class="card"><div class="card-title">Shared wishlist</div>
+  <div class="card" data-sec="wish"><div class="card-title">Shared wishlist</div>
     <div class="balance-label" style="margin-bottom:8px">You both see and edit this list.</div>
     <div class="list" id="wish-list"></div>
     <div class="ocr-line" style="display:flex;gap:6px;margin-top:10px"><input id="w-name" placeholder="Thing, e.g. New couch" maxlength="60" style="flex:2;min-width:0"><input id="w-cost" type="number" inputmode="decimal" placeholder="$ cost" style="flex:1;min-width:0"></div>
     <button class="btn btn-primary" style="margin-top:8px" onclick="addWish()">Add to wishlist</button></div>
-  <div class="card"><div class="card-title">Joint goals</div><div id="jgoals"></div>
+  <div class="card" data-sec="jgoals"><div class="card-title">Joint goals</div><div id="jgoals"></div>
     <div style="display:flex;gap:6px;margin-top:10px"><input id="jg-name" placeholder="e.g. Japan trip" maxlength="40" style="flex:2;min-width:0"><input id="jg-amt" type="number" inputmode="decimal" placeholder="$ target" style="flex:1;min-width:0"></div>
     <button class="btn btn-primary" style="margin-top:8px" onclick="addJGoal()">Add joint goal</button></div>
-  <div class="card"><div class="card-title">Cards, loans and savings</div><div id="accts"></div>
+  <div class="card" data-sec="accts"><div class="card-title">Cards, loans and savings</div><div id="accts"></div>
     <button class="btn btn-secondary" style="margin-top:10px" onclick="openAcct()">+ Add a card, loan or account</button></div>
-  <div class="card"><div class="card-title">Trends</div><div id="trends"></div></div>
+  <div class="card" data-sec="trends"><div class="card-title">Trends</div><div id="trends"></div></div>
   <div class="card"><div class="card-title">The bigger picture</div><div id="stand"></div></div>
   <div id="tips"></div>
 </div>
@@ -301,6 +302,16 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
     <div class="card-title">App colours</div>
     <div class="seg" id="theme-seg"><button data-v="dark">Classic dark</button><button data-v="green">Logo green</button></div>
     <p class="hint">Saved on this phone only, so you and your partner can each pick your own.</p>
+  </div>
+  <div class="card">
+    <div class="card-title">Your bank account</div>
+    <select id="s-bank" onchange="try{localStorage.setItem('ps_bank',this.value)}catch(e){};renderAll();toast('Saved')"></select>
+    <p class="hint">“In the bank” follows only this account, plus anything you add without a card. Credit card spending stays on the card until you pay it off.</p>
+  </div>
+  <div class="card">
+    <div class="card-title">What to show</div>
+    <div id="show-list"></div>
+    <p class="hint">Untick anything you don’t use to keep the app tidy. Nothing is deleted.</p>
   </div>
   <div class="card">
     <div class="card-title">App lock</div>
@@ -326,7 +337,7 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
     <button class="btn btn-secondary" onclick="exportTax()" style="margin-bottom:10px">Download tax items (this financial year)</button>
     <button class="btn btn-danger" onclick="signOut()">Sign out</button>
   </div>
-  <p class="hint" style="text-align:center;margin:18px 0">Version 6 Dec (2): bank file import, cards and loans, trends, app lock, offline</p>
+  <p class="hint" style="text-align:center;margin:18px 0">Version 13 Dec: savings category, bank account choice, double-entry check, tidy settings</p>
 </div>
 </div>
 
@@ -442,12 +453,12 @@ const OCR_MODEL = 'claude-sonnet-5-5';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const CATS = {
-  expense: ['Groceries','Dining','Transport','Fuel','Bills','Subscriptions','Entertainment','Health','Shopping','Transfer','Other'],
-  income: ['Pay','Freelance','Gift','Refund','Transfer','Other']
+  expense: ['Groceries','Dining','Transport','Fuel','Bills','Subscriptions','Entertainment','Health','Shopping','Savings','Transfer','Other'],
+  income: ['Pay','Freelance','Gift','Refund','Savings','Transfer','Other']
 };
-const EMOJI = {Groceries:'🛒',Dining:'🍜',Transport:'🚌',Fuel:'⛽',Bills:'💡',Subscriptions:'📱',Entertainment:'🎬',Health:'💊',Shopping:'🛍️',Pay:'💰',Freelance:'💻',Gift:'🎁',Refund:'↩️',Transfer:'🔁',Other:'📌'};
+const EMOJI = {Groceries:'🛒',Dining:'🍜',Transport:'🚌',Fuel:'⛽',Bills:'💡',Subscriptions:'📱',Entertainment:'🎬',Health:'💊',Shopping:'🛍️',Pay:'💰',Freelance:'💻',Gift:'🎁',Refund:'↩️',Savings:'🐷',Transfer:'🔁',Other:'📌'};
 
-const counts = t => t.category !== 'Transfer';   // transfers (card payments, moves between accounts) aren't income or spending
+const counts = t => t.category !== 'Transfer' && t.category !== 'Savings';   // savings moves count toward your savings goal instead;   // transfers (card payments, moves between accounts) aren't income or spending
 let me = null, started = false, names = {}, txs = [], bills = [];
 let selMonth = todayStr().slice(0,7), editing = null, txCat = 'Groceries', ocrItems = [];
 
@@ -545,7 +556,7 @@ function queueLoad() { clearTimeout(loadTimer); loadTimer = setTimeout(loadAll, 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) loadAll(); });
 
 // ---- Sync this phone's own settings to Supabase (private to you) ----
-const SYNC_KEYS = ['ps_accts', 'ps_pay', 'ps_payfreq', 'ps_paynext', 'ps_goal', 'ps_goals', 'ps_limits', 'ps_review', 'ps_cats', 'ps_anchor', 'ps_cards', 'ps_rules', 'ps_lastcard'];
+const SYNC_KEYS = ['ps_bank', 'ps_hide', 'ps_notdup', 'ps_accts', 'ps_pay', 'ps_payfreq', 'ps_paynext', 'ps_goal', 'ps_goals', 'ps_limits', 'ps_review', 'ps_cats', 'ps_anchor', 'ps_cards', 'ps_rules', 'ps_lastcard'];
 let syncReady = false, syncTimer = null, syncOff = false;
 (() => {
   const set = Storage.prototype.setItem, rem = Storage.prototype.removeItem;
@@ -606,12 +617,12 @@ function renderSafe() {
   $('safe').textContent = (perDay < 0 ? '−' : '') + money(Math.abs(perDay)) + ' a day';
   $('safe').style.color = perDay < 0 ? 'var(--red)' : 'var(--green)';
   $('safe-sub').textContent = perDay < 0 ? `You’re ${money(-st.left)} over plan for this month.` : `safe to spend for the ${st.daysLeft} day${st.daysLeft === 1 ? '' : 's'} left this month`;
-  const used = Math.max(0, Math.min(100, Math.round((st.mOut + st.mDue + st.goal) / st.base * 100)));
+  const used = Math.max(0, Math.min(100, Math.round((st.mOut + st.mDue + Math.max(st.goal, st.saved)) / st.base * 100)));
   $('mc-rows').innerHTML =
     row(`Pay this month${st.pending > 0.005 ? ` <span class="meta">(${money(st.pending)} still to come)</span>` : ''}`, money(st.base), 'var(--green)') +
     row('Spent so far', '−' + money(st.mOut), 'var(--red)') +
     row('Bills still to pay <span class="meta">(your share)</span>', '−' + money(st.mDue), 'var(--amber)') +
-    (st.goal ? row('Putting aside to save', '−' + money(st.goal), 'var(--accent)') : '') +
+    (st.goal || st.saved > 0 ? row(st.goal ? `Saving <span class="meta">(${money(Math.max(0, st.saved))} of ${money(st.goal)} moved)</span>` : 'Moved to savings', '−' + money(Math.max(st.goal, st.saved)), 'var(--accent)') : '') +
     `<div style="border-top:1px solid var(--border);margin:8px 0 0;padding-top:4px">${row('Left to spend', neg(st.left), st.left < 0 ? 'var(--red)' : 'var(--green)', true)}</div>` +
     `<div class="meter-bar" style="margin:6px 0 4px"><div class="meter-fill" style="width:${used}%;background:${used >= 100 ? 'var(--red)' : used > 85 ? 'var(--amber)' : 'var(--green)'}"></div></div>
      <div class="balance-label">${used}% of this month’s pay is spent or spoken for.</div>` +
@@ -657,6 +668,10 @@ function renderInsights() {
     const avg = past.reduce((x, o) => x + (o[c] || 0), 0) / past.length;
     if (avg >= 30 && v > avg * 1.5 && v - avg > 40) notes.push(`${EMOJI[c] || '📌'} <b>${esc(c)}</b> is ${Math.round((v / avg - 1) * 100)}% higher than a typical month (${money(v)} vs about ${money(avg)}).`);
   });
+  const unc = txs.filter(t => mine(t) && t.category === 'Other').length;
+  if (unc >= 3) notes.push(`📌 <b>${unc} transactions</b> need a category. <button class="btn btn-secondary btn-sm" style="margin-left:6px" onclick="fixCats()">Sort them</button>`);
+  const dn = findDups().length;
+  if (dn) notes.push(`👯 <b>${dn} possible double ${dn === 1 ? 'entry' : 'entries'}</b>, often a pending payment logged again once it went through. <button class="btn btn-secondary btn-sm" style="margin-left:6px" onclick="go('spending')">Check</button>`);
   getAccts().forEach(a => {
     if (a.kind !== 'card' || !a.due) return; const dd = Math.round((new Date(a.due + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 864e5);
     if (dd >= 0 && dd <= 5) notes.unshift(`💳 <b>${esc(a.name)}</b> statement is due ${dd === 0 ? 'today' : 'in ' + dd + ' day' + (dd === 1 ? '' : 's')}. Pay it in full to avoid interest.`);
@@ -889,7 +904,74 @@ function renderCardsRec() {
   box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="card-title" style="margin:0">Credit cards</div><div style="font-weight:700;color:var(--red)">${money(owe)} owed</div></div><div class="list" style="margin-top:10px">${rows}</div>
     <div class="balance-label" style="margin-top:10px">This month on all cards: spent ${money(sp)}, paid off ${money(pd)}. ${gap > 0.5 ? `${money(gap)} of this month's spending is still sitting on your cards, so it's counted in Spent so far but hasn't left your bank yet.` : 'Your card payments are keeping up with your card spending.'} Card payments are transfers, so they're never counted as spending twice.</div>`;
 }
-function renderAll() { applyCats(); setTimeout(renderCardsRec, 0); matchCache = new Map(bills.map(b => [b.id, findBillMatch(b)])); renderLimits(); renderAccts(); renderTrends(); renderJGoals(); renderSafe(); renderInsights(); renderSubs(); renderHabits(); renderWhatIf(); renderWish(); renderFilters(); renderDash(); renderMonths(); renderTx(); renderBills(); renderSave(); renderStand(); renderGoals(); }
+// ---- Sort uncategorised transactions in one go ----
+function fixCats() { go('spending'); $('q').value = ''; $('f-card').value = ''; $('f-cat').value = ''; $('f-tax').value = 'other'; renderTx(); }
+function fixRow(t) {
+  const el = document.createElement('div'); el.className = 'item'; el.style.flexWrap = 'wrap';
+  el.innerHTML = `<div class="info"><div class="name">${esc(t.description)}</div><div class="meta">${t.card ? esc(t.card) + ' · ' : ''}${fmtDate(t.date)}</div></div><div class="amt" style="color:${t.type === 'income' ? 'var(--green)' : 'var(--red)'}">${money(t.amount)}</div>`;
+  const sel = document.createElement('select'); sel.style.cssText = 'width:100%;margin-top:8px'; sel.setAttribute('aria-label', 'Category for ' + t.description);
+  sel.innerHTML = '<option value="">Pick a category…</option>' + CATS[t.type === 'income' ? 'income' : 'expense'].filter(c => c !== 'Other').map(c => `<option>${esc(c)}</option>`).join('');
+  sel.onchange = async () => {
+    if (!sel.value) return;
+    const { error } = await sb.from('transactions').update({ category: sel.value }).eq('id', t.id);
+    if (error) { toast('Couldn’t save: ' + error.message); return; }
+    const r = getRules(); r[ruleKey(t.description)] = sel.value; try { localStorage.setItem('ps_rules', JSON.stringify(r)); } catch (e) {}
+    toast(`Saved. Similar ones will be ${sel.value} from now on.`); loadAll();
+  };
+  el.appendChild(sel); return el;
+}
+// ---- Possible double entries (pending then posted, or logged twice) ----
+function notDups() { try { return new Set(JSON.parse(localStorage.getItem('ps_notdup')) || []); } catch (e) { return new Set(); } }
+function findDups() {
+  const since = shiftDate(todayStr(), -60), list = txs.filter(t => mine(t) && t.date >= since).sort((a, b) => a.date.localeCompare(b.date)), skip = notDups(), out = [];
+  const key5 = d => d.toLowerCase().replace(/pending|[^a-z]/g, '').slice(0, 5), pend = d => /pending/i.test(d);
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const a = list[i], b = list[j];
+    if ((new Date(b.date) - new Date(a.date)) / 864e5 > 4) break;
+    if (a.type !== b.type || Math.abs(a.amount - b.amount) > 0.005) continue;
+    const likely = pend(a.description) || pend(b.description) || (a.card === b.card && a.amount >= 10 && key5(a.description) && key5(a.description) === key5(b.description));
+    const k = [a.id, b.id].sort().join('|');
+    if (likely && !skip.has(k)) out.push({ a, b, k });
+  }
+  return out;
+}
+function renderDups() {
+  const box = $('dups'), d = findDups(), any = $('q').value.trim() || $('f-card').value || $('f-cat').value || $('f-tax').value;
+  if (!d.length || any) { box.style.display = 'none'; return; }
+  box.style.display = ''; box.innerHTML = '<div class="card-title">Possible double entries</div><div class="balance-label" style="margin-bottom:8px">Same amount a few days apart. Often a pending payment that was logged again once it went through.</div><div class="list" id="dup-list"></div>';
+  d.slice(0, 6).forEach(({ a, b, k }) => {
+    const el = document.createElement('div'); el.className = 'item'; el.style.flexWrap = 'wrap';
+    el.innerHTML = `<div class="info"><div class="name">${esc(a.description)}</div><div class="meta">${money(a.amount)} · ${fmtDate(a.date)} and ${fmtDate(b.date)}${a.description !== b.description ? ' (as “' + esc(b.description.slice(0, 30)) + '”)' : ''}</div></div>`;
+    const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:8px;width:100%;margin-top:8px';
+    const rm = document.createElement('button'); rm.className = 'btn btn-primary btn-sm'; rm.textContent = 'Remove one';
+    rm.onclick = async () => {
+      const gone = /pending/i.test(b.description) ? b : /pending/i.test(a.description) ? a : b, copy = { ...gone };
+      const { error } = await sb.from('transactions').delete().eq('id', gone.id); if (error) { toast('Couldn’t remove: ' + error.message); return; }
+      loadAll(); toastUndo('Removed the extra one', async () => { await sb.from('transactions').insert(copy); loadAll(); });
+    };
+    const keep = document.createElement('button'); keep.className = 'btn btn-secondary btn-sm'; keep.textContent = 'Not a double';
+    keep.onclick = () => { const s2 = notDups(); s2.add(k); try { localStorage.setItem('ps_notdup', JSON.stringify([...s2])); } catch (e) {} renderAll(); };
+    bar.append(rm, keep); el.appendChild(bar); $('dup-list').appendChild(el);
+  });
+}
+// ---- Settings: bank account and what to show ----
+const SECTIONS = [['cards', 'Credit cards (Overview)'], ['insights', 'Worth a look (Overview)'], ['review', 'Month in review (Overview)'], ['quick', 'Quick add buttons (Overview)'], ['where', 'Where it went (Spending)'], ['subs', 'Repeat payments (Bills)'], ['bigbills', 'Big bills ahead (Bills)'], ['limits', 'Spending limits (Save)'], ['accts', 'Cards, loans and savings (Save)'], ['trends', 'Trends (Save)'], ['habits', 'Your habits (Save)'], ['whatif', 'What if I spent less? (Save)'], ['wish', 'Shared wishlist (Save)'], ['jgoals', 'Joint goals (Save)']];
+function getHide() { try { return JSON.parse(localStorage.getItem('ps_hide')) || []; } catch (e) { return []; } }
+function applyHide() {
+  const h = getHide(); let st = document.getElementById('hide-style');
+  if (!st) { st = document.createElement('style'); st.id = 'hide-style'; document.head.appendChild(st); }
+  st.textContent = h.map(k => `[data-sec="${k}"]{display:none!important}`).join('\n');
+  const box = $('show-list'); if (!box) return;
+  box.innerHTML = SECTIONS.map(([k, label]) => `<label style="display:flex;align-items:center;gap:10px;margin:8px 0;text-transform:none;letter-spacing:0;font-family:inherit;font-weight:400;font-size:15px"><input type="checkbox" style="width:22px;height:22px;flex:none" ${h.includes(k) ? '' : 'checked'} onchange="toggleSec('${k}',this.checked)"> ${esc(label)}</label>`).join('');
+}
+function toggleSec(k, on) { const h = new Set(getHide()); if (on) h.delete(k); else h.add(k); try { localStorage.setItem('ps_hide', JSON.stringify([...h])); } catch (e) {} applyHide(); }
+function renderBankSel() {
+  const sel = $('s-bank'), cur = lsGet('ps_bank'), cards = new Set(getAccts().filter(x => x.kind === 'card').map(x => x.name));
+  const opts = [...new Set([...cardList(), ...txs.filter(mine).map(t => t.card).filter(Boolean)])].filter(c => !cards.has(c));
+  if (cur && !opts.includes(cur)) opts.push(cur);
+  sel.innerHTML = '<option value="">Anything that isn’t a credit card</option>' + opts.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
+}
+function renderAll() { applyCats(); applyHide(); renderBankSel(); setTimeout(renderCardsRec, 0); matchCache = new Map(bills.map(b => [b.id, findBillMatch(b)])); renderLimits(); renderAccts(); renderTrends(); renderJGoals(); renderSafe(); renderInsights(); renderSubs(); renderHabits(); renderWhatIf(); renderWish(); renderFilters(); renderDash(); renderMonths(); renderTx(); renderBills(); renderSave(); renderStand(); renderGoals(); }
 
 function txRow(t) {
   const el = document.createElement('div');
@@ -955,8 +1037,8 @@ function balanceInfo() {
   if (!a) return { bal: sum(my, 'income') - sum(my, 'expense'), anchor: null };
   // the bank balance only moves with your bank account: credit card purchases don't touch it until you pay the card,
   // and card payments, transfers to savings and so on do leave it, so transfers count here
-  const credit = new Set(getAccts().filter(x => x.kind === 'card').map(x => x.name));
-  const after = txs.filter(mine).filter(t => !credit.has(t.card) && t.date >= a.date && (!t.created_at || !a.ts || new Date(t.created_at).getTime() > a.ts));
+  const credit = new Set(getAccts().filter(x => x.kind === 'card').map(x => x.name)), bank = lsGet('ps_bank');
+  const after = txs.filter(mine).filter(t => (bank ? (t.card === bank || !t.card) : !credit.has(t.card)) && t.date >= a.date && (!t.created_at || !a.ts || new Date(t.created_at).getTime() > a.ts));
   return { bal: a.amount + sum(after, 'income') - sum(after, 'expense'), anchor: a };
 }
 function openBal() { const { bal } = balanceInfo(); $('bal-in').value = getAnchor() ? '' : ''; $('bal-clear').style.display = getAnchor() ? 'block' : 'none'; openM('bal-modal'); setTimeout(() => $('bal-in').focus(), 50); }
@@ -1040,8 +1122,9 @@ function standNums() {
   let goal = 0; try { goal = parseFloat(localStorage.getItem('ps_goal')) || 0; } catch (e) {}
   const payExp = payExpectedIn(first, last), base = Math.max(payExp, mIn), pending = base - mIn;
   const np = nextPayday(), dueBeforePay = np ? shareSum(billsLeft(todayStr(new Date(new Date(np + 'T00:00:00').getTime() - 864e5 / 2)))) : null;
+  const saved = txs.filter(mine).filter(t => t.category === 'Savings' && t.date.startsWith(cur)).reduce((x, t) => x + (t.type === 'expense' ? t.amount : -t.amount), 0);
   const mFree = base - mOut - mDue;
-  return { bal, anchor, due, free: bal - due, pay: payExp, payExp, base, pending, endBal: bal + pending - mDue, avgIn, avgOut, kept: avgIn - avgOut, months: ms.length, mIn, mOut, mDue, mFree, goal, left: mFree - goal, daysLeft, np, dueBeforePay };
+  return { bal, anchor, due, free: bal - due, pay: payExp, payExp, base, pending, endBal: bal + pending - mDue, avgIn, avgOut, kept: avgIn - avgOut, months: ms.length, mIn, mOut, mDue, mFree, goal, saved, left: mFree - Math.max(goal, saved), daysLeft, np, dueBeforePay };
 }
 const neg = n => (n < 0 ? '−' : '') + money(n);
 function renderStand() {
@@ -1130,12 +1213,13 @@ function renderTx() {
   if (fk) list = list.filter(t => t.category === fk);
   if (ft === 'tax') list = list.filter(t => t.tax);
   if (ft === 'note') list = list.filter(t => t.note);
+  if (ft === 'other') list = list.filter(t => mine(t) && t.category === 'Other');
   if (any) {
     const out = list.filter(t => t.type === 'expense' && counts(t)).reduce((x, t) => x + t.amount, 0), inn = list.filter(t => t.type === 'income' && counts(t)).reduce((x, t) => x + t.amount, 0);
     $('f-sum').textContent = `${list.length} found across all months · out ${money(out)}${inn ? ' · in ' + money(inn) : ''}`;
   } else $('f-sum').textContent = '';
-  fill('tx-list', list.slice(0, 400), txRow, any ? 'Nothing matches that search.' : 'Nothing logged this month.');
-  renderWhere();
+  fill('tx-list', list.slice(0, 400), ft === 'other' ? fixRow : txRow, ft === 'other' ? 'Everything has a category. Nice.' : any ? 'Nothing matches that search.' : 'Nothing logged this month.');
+  renderWhere(); renderDups();
 }
 
 function dueInfo(b) {
@@ -1860,6 +1944,7 @@ function loadTesseract() {
 }
 const GUESS = [
   [/payment[- ]?thank|payment received|bpay.*(american express|amex|mastercard|visa|credit card)|credit card payment/i, 'Transfer'],
+  [/raiz|spaceship|\bstake\b|commsec|pearler|vanguard|superhero|selfwealth|netsaver|goal ?saver|bonus ?saver|online ?saver|savings|\binvest/i, 'Savings'],
   [/mcare|medicare|rebate|benefits/i, 'Refund'],
   [/woolworths|\bww\b|coles|aldi|iga|foodland|drakes|harris farm|costco/i, 'Groceries'],
   [/uber ?eats|menulog|doordash|cafe|coffee|restaurant|pizza|mcdonald|kfc|hungry jack|subway|grill|sushi|bar\b|pub\b|hotel|bakery|brewing|brewery|stomping|union club|zlr\*|rozzis/i, 'Dining'],
@@ -1908,7 +1993,9 @@ function prepImage(file) {
 const AMT = /([+\-−–~]?)\s*[$S§]\s?(\d{1,3}(?:,\d{3})*\.\d{2}|\d+[.,]\s?\d{2})\b/;
 const AMT2 = /([+\-−–~]?)\s*(\d{1,3}(?:,\d{3})*[.,]\d{2})\s*$/;
 const NOISE = /^(sixt|car hire|spend \$|get \$|expires|offers?\b|transactions|statements|notices|home|membership|offers|account|overview|plan it|show less|wallet|see \d|surepay|pay off|spend \$|expires|\d{1,2}:\d{2})/i;
-function ruleKey(d) { return d.toUpperCase().replace(/^[A-Z]{2,4}\*/, '').replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).join(' '); }
+// key for learned categories: the merchant's first two words, skipping bank wording like "Payment To" or "Visa Debit Purchase"
+const RULE_SKIP = new Set(['PAYMENT', 'PAYMENTS', 'TO', 'FROM', 'VISA', 'DEBIT', 'CREDIT', 'PURCHASE', 'EFTPOS', 'ANZ', 'INTERNET', 'MOBILE', 'BANKING', 'TRANSFER', 'TFR', 'CARD', 'PENDING', 'OSKO', 'BPAY', 'DIRECT', 'TODAY', 'MTS', 'POS', 'AUTHORISATION', 'SQ', 'THE']);
+function ruleKey(d) { const w = d.toUpperCase().replace(/^[A-Z]{2,4}\*/, '').replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(x => x && !RULE_SKIP.has(x)); return w.slice(0, 2).join(' '); }
 function getRules() { try { return JSON.parse(localStorage.getItem('ps_rules')) || {}; } catch (e) { return {}; } }
 function guessCat(desc, income) {
   const learned = getRules()[ruleKey(desc)];
