@@ -368,7 +368,7 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
   <button class="close" onclick="closeM('acct-modal')" aria-label="Close">×</button>
   <h3 id="acct-title">Add a card, loan or account</h3>
   <div class="form-group"><label for="a-kind">Type</label><select id="a-kind" onchange="acctKind()"><option value="card">Credit card</option><option value="loan">Loan</option><option value="saving">Savings account</option><option value="super">Super</option></select></div>
-  <div class="form-group"><label for="a-name">Name</label><input id="a-name" list="a-cards" maxlength="30" placeholder="e.g. Amex"><datalist id="a-cards"></datalist></div>
+  <div class="form-group"><label for="ac-name">Name</label><input id="ac-name" list="a-cards" maxlength="30" placeholder="e.g. Amex"><datalist id="a-cards"></datalist></div>
   <div class="form-group"><label for="a-bal" id="a-bal-l">Balance owing now ($)</label><input id="a-bal" type="number" inputmode="decimal" step="0.01"></div>
   <div class="form-group a-card"><label for="a-limit">Credit limit ($)</label><input id="a-limit" type="number" inputmode="decimal"></div>
   <div class="form-group a-card"><label for="a-due">Next statement due date</label><input id="a-due" type="date"></div>
@@ -1507,14 +1507,14 @@ function acctKind() {
 function openAcct(i = -1) {
   acctIdx = i; const a = i >= 0 ? getAccts()[i] : null;
   $('acct-title').textContent = a ? a.name : 'Add a card, loan or account';
-  $('a-kind').value = a ? a.kind : 'card'; $('a-name').value = a ? a.name : ''; $('a-bal').value = a ? Math.round(acctBal(a) * 100) / 100 : '';
+  $('a-kind').value = a ? a.kind : 'card'; $('ac-name').value = a ? a.name : ''; $('a-bal').value = a ? Math.round(acctBal(a) * 100) / 100 : '';
   $('a-limit').value = a?.limit || ''; $('a-due').value = a?.due || ''; $('a-rate').value = a?.rate || ''; $('a-pay').value = a?.pay || '';
   $('a-cards').innerHTML = cardList().map(c => `<option value="${esc(c)}">`).join('');
   $('a-del').style.display = a ? 'block' : 'none'; $('a-paid').style.display = a && a.kind === 'card' && a.due ? 'block' : 'none';
   acctKind(); openM('acct-modal');
 }
 function saveAcct(rollDue) {
-  const name = $('a-name').value.trim().slice(0, 30), bal = parseFloat($('a-bal').value);
+  const name = $('ac-name').value.trim().slice(0, 30), bal = parseFloat($('a-bal').value);
   if (!name || !isFinite(bal)) { toast('Add a name and a balance.'); return; }
   const l = getAccts(), a = { kind: $('a-kind').value, name, bal, set: todayStr(), ts: Date.now(), limit: parseFloat($('a-limit').value) || 0, due: $('a-due').value || '', rate: parseFloat($('a-rate').value) || 0, pay: parseFloat($('a-pay').value) || 0 };
   if (rollDue && a.due) a.due = nextDue(a.due, 'monthly');
