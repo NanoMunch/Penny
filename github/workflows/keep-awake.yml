@@ -1,1 +1,16 @@
-
+# Keeps the free Supabase project from pausing (it pauses after about a week with no use).
+# Runs every 3 days. To test it now: GitHub > Actions > Keep Supabase awake > Run workflow.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: '17 22 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the database
+        run: |
+          curl -fsS -X POST "https://ltbtjxrqcvdvzmadcvyz.supabase.co/rest/v1/rpc/ping" \
+            -H "apikey: sb_publishable_vBypyY2Qxh56SDQetpug0g_fxS2j-Xu" \
+            -H "Content-Type: application/json" -d '{}'
