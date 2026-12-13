@@ -186,6 +186,7 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
 <div id="offline" class="tip" style="display:none;margin-bottom:12px"></div>
 <div id="view-dashboard" class="view active">
   <div class="card" id="review" data-sec="review" style="display:none"></div>
+  <div class="card" id="gap" style="display:none"></div>
   <div class="card" id="payday" style="display:none"></div>
   <div class="card" id="month-card">
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="card-title" id="mc-title" style="margin:0">This month</div><button class="btn btn-secondary btn-sm" onclick="openShare()">Share</button></div>
@@ -428,7 +429,7 @@ input.range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;backgroun
 <div class="overlay" id="bal-modal"><div class="modal">
   <button class="close" onclick="closeM('bal-modal')" aria-label="Close">×</button>
   <h3>Your bank balance</h3>
-  <p class="hint" style="margin:-10px 0 12px">Type what your bank app shows right now. From here, Penny Sense adds what you log and keeps the balance current. Only you can see it, and it never goes on the shared picture.</p>
+  <p class="hint" style="margin:-10px 0 12px">Type what your bank app shows right now. Penny Sense tells you how much didn’t add up since last time, then keeps the balance current from what you log. Only you can see it, and it never goes on the shared picture.</p>
   <div class="form-group"><label for="bal-in">Balance right now ($)</label><input id="bal-in" type="number" inputmode="decimal" step="0.01"></div>
   <button class="btn btn-primary" onclick="saveBal()">Save balance</button>
   <button class="btn btn-secondary" id="bal-clear" style="margin-top:10px" onclick="clearBal()">Go back to the logged total</button>
@@ -556,7 +557,7 @@ function queueLoad() { clearTimeout(loadTimer); loadTimer = setTimeout(loadAll, 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) loadAll(); });
 
 // ---- Sync this phone's own settings to Supabase (private to you) ----
-const SYNC_KEYS = ['ps_bank', 'ps_hide', 'ps_notdup', 'ps_accts', 'ps_pay', 'ps_payfreq', 'ps_paynext', 'ps_goal', 'ps_goals', 'ps_limits', 'ps_review', 'ps_cats', 'ps_anchor', 'ps_cards', 'ps_rules', 'ps_lastcard'];
+const SYNC_KEYS = ['ps_bank', 'ps_hide', 'ps_notdup', 'ps_accts', 'ps_pay', 'ps_payfreq', 'ps_paynext', 'ps_goal', 'ps_goals', 'ps_limits', 'ps_review', 'ps_cats', 'ps_anchor', 'ps_gap', 'ps_cards', 'ps_rules', 'ps_lastcard'];
 let syncReady = false, syncTimer = null, syncOff = false;
 (() => {
   const set = Storage.prototype.setItem, rem = Storage.prototype.removeItem;
@@ -977,7 +978,7 @@ function renderBankSel() {
   if (cur && !opts.includes(cur)) opts.push(cur);
   sel.innerHTML = '<option value="">Anything that isn’t a credit card</option>' + opts.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
 }
-function renderAll() { applyCats(); applyHide(); renderBankSel(); setTimeout(renderCardsRec, 0); matchCache = new Map(bills.map(b => [b.id, findBillMatch(b)])); renderLimits(); renderAccts(); renderTrends(); renderJGoals(); renderSafe(); renderInsights(); renderSubs(); renderHabits(); renderWhatIf(); renderWish(); renderFilters(); renderDash(); renderMonths(); renderTx(); renderBills(); renderSave(); renderStand(); renderGoals(); }
+function renderAll() { setTimeout(renderGap, 0); applyCats(); applyHide(); renderBankSel(); setTimeout(renderCardsRec, 0); matchCache = new Map(bills.map(b => [b.id, findBillMatch(b)])); renderLimits(); renderAccts(); renderTrends(); renderJGoals(); renderSafe(); renderInsights(); renderSubs(); renderHabits(); renderWhatIf(); renderWish(); renderFilters(); renderDash(); renderMonths(); renderTx(); renderBills(); renderSave(); renderStand(); renderGoals(); }
 
 function txRow(t) {
   const el = document.createElement('div');
@@ -1051,8 +1052,35 @@ function openBal() { const { bal } = balanceInfo(); $('bal-in').value = getAncho
 function saveBal() {
   const v = parseFloat($('bal-in').value);
   if (!isFinite(v)) { toast('Type your balance first.'); return; }
+  const old = getAnchor(), est = balanceInfo().bal;
+  if (old) { const gap = Math.round((est - v) * 100) / 100; try { localStorage.setItem('ps_gap', JSON.stringify({ gap, est, real: v, from: old.date, fromTs: old.ts, to: todayStr() })); } catch (e) {} }
   try { localStorage.setItem('ps_anchor', JSON.stringify({ amount: v, date: todayStr(), ts: Date.now() })); } catch (e) {}
   closeM('bal-modal'); renderAll(); toast('Balance saved');
+}
+// ---- What didn't add up between the last two times you set your real balance ----
+function renderGap() {
+  const box = $('gap'); let g = null; try { g = JSON.parse(localStorage.getItem('ps_gap')); } catch (e) {}
+  if (!g || Math.abs(g.gap) < 1) { box.style.display = 'none'; return; }
+  const bank = lsGet('ps_bank'), credit = new Set(getAccts().filter(x => x.kind === 'card').map(x => x.name));
+  const inPeriod = txs.filter(mine).filter(t => (bank ? (t.card === bank || !t.card) : !credit.has(t.card)) && t.date >= g.from && t.date <= g.to && (!t.created_at || !g.fromTs || new Date(t.created_at).getTime() > g.fromTs));
+  const outs = inPeriod.filter(t => t.type === 'expense').length, xfers = inPeriod.filter(t => t.category === 'Transfer' || t.category === 'Savings').length;
+  const higher = g.gap > 0;
+  box.style.display = '';
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div class="card-title" style="margin:0">Not accounted for</div><button class="x" onclick="dismissGap()" aria-label="Hide">×</button></div>
+    <div class="balance-amount" style="font-size:26px;color:${higher ? 'var(--red)' : 'var(--green)'}">${money(Math.abs(g.gap))}</div>
+    <div class="balance-label">Between ${fmtDate(g.from)} and ${fmtDate(g.to)}, Penny Sense expected ${money(g.est)} in your bank, but it was ${money(g.real)}. ${higher ? 'So about this much left your bank without being logged.' : 'So more came in than was logged.'}</div>
+    <div class="balance-label" style="margin-top:8px">${higher ? `Logged from your bank in that time: ${outs} payment${outs === 1 ? '' : 's'}, including ${xfers} transfer${xfers === 1 ? '' : 's'} or savings move${xfers === 1 ? '' : 's'}. Things that are often missed: paying off a credit card, transfers to savings or your partner, direct debits, cash withdrawals and bank fees.` : 'Often a refund, transfer in or pay that wasn’t logged.'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-secondary btn-sm" onclick="gapSearch()">See what was logged</button><button class="btn btn-secondary btn-sm" onclick="gapLog()">Add it as ${higher ? 'unlogged spending' : 'unlogged income'}</button></div>`;
+}
+function dismissGap() { try { localStorage.removeItem('ps_gap'); } catch (e) {} renderGap(); }
+function gapSearch() { let g = null; try { g = JSON.parse(localStorage.getItem('ps_gap')); } catch (e) {} go('spending'); $('q').value = ''; $('f-tax').value = ''; $('f-cat').value = ''; $('f-card').value = lsGet('ps_bank') || ''; renderTx(); if (g) toast(`Showing ${lsGet('ps_bank') || 'all'} transactions. Look between ${fmtDate(g.from)} and ${fmtDate(g.to)}.`); }
+async function gapLog() {
+  let g = null; try { g = JSON.parse(localStorage.getItem('ps_gap')); } catch (e) {} if (!g) return;
+  const higher = g.gap > 0;
+  const r = await sb.from('transactions').insert({ type: higher ? 'expense' : 'income', description: higher ? 'Unlogged spending' : 'Unlogged income', amount: Math.abs(g.gap), category: 'Other', date: g.to, shared: false, card: lsGet('ps_bank') || null, note: `Gap between ${fmtDate(g.from)} and ${fmtDate(g.to)}` }).select('id');
+  if (r.error) { toast('Couldn’t add: ' + r.error.message); return; }
+  try { localStorage.removeItem('ps_gap'); } catch (e) {}
+  loadAll(); toastUndo('Added so your spending matches your bank', async () => { if (r.data && r.data[0]) await sb.from('transactions').delete().eq('id', r.data[0].id); loadAll(); });
 }
 function clearBal() { try { localStorage.removeItem('ps_anchor'); } catch (e) {} closeM('bal-modal'); renderAll(); }
 // ---- Pay cycle ----
